@@ -109,3 +109,40 @@ def retrieve_similar_cases(query_text: str, top_k: int = 3) -> List[Dict[str, An
             "similarity_score": round(min(0.99, sim), 3),
         })
     return results
+
+def index_historical_grievances(source=None) -> int:
+    """Compatibility wrapper for main.py startup (loads from DB if source is None)."""
+    if source is None:
+        try:
+            from app.database import SessionLocal, GrievanceTicket
+            db = SessionLocal()
+            try:
+                rows = db.query(GrievanceTicket).all()
+                return index_historical_grievances(rows)
+            finally:
+                db.close()
+        except Exception:
+            return init_rag_store([])
+
+    if isinstance(source, list):
+        normalized = []
+        for item in source:
+            if isinstance(item, dict):
+                normalized.append(item)
+            else:
+                normalized.append({
+                    "grievance_id": getattr(item, "grievance_id", ""),
+                    "category_id": getattr(item, "category_id", "CAT-01"),
+                    "taluka": getattr(item, "taluka", "Nanded"),
+                    "complaint_text": getattr(item, "complaint_text", getattr(item, "raw_text", "")),
+                    "resolution_text": getattr(item, "resolution_text", getattr(item, "resolution_notes", "Resolved via standard departmental SOP.")),
+                    "resolution_days": getattr(item, "resolution_days", 3.0),
+                })
+        return init_rag_store(normalized)
+
+    try:
+        from app.database import GrievanceTicket
+        rows = source.query(GrievanceTicket).all()
+        return index_historical_grievances(rows)
+    except Exception:
+        return init_rag_store([])

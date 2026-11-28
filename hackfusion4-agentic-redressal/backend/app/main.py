@@ -3,6 +3,7 @@ import uuid
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+import pandas as pd
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -72,24 +73,26 @@ async def langfuse_trace_middleware(request: Request, call_next):
             as_type="span",
             name=f"{method} {path}",
             metadata=base_metadata,
-        ):
-            langfuse_client.update_current_trace(
-                name=f"{method} {path}",
-                user_id=user_id,
-                session_id=user_id or "anonymous",
-                metadata=base_metadata,
-                tags=["hackfusion4", "grievance-redressal", user_role or "guest"],
-            )
+        ) as span:
+            if hasattr(span, "update_trace"):
+                span.update_trace(
+                    name=f"{method} {path}",
+                    user_id=user_id,
+                    session_id=user_id or "anonymous",
+                    metadata=base_metadata,
+                    tags=["hackfusion4", "grievance-redressal", user_role or "guest"],
+                )
 
             response = await call_next(request)
 
             try:
-                langfuse_client.update_current_span(
-                    metadata={
-                        **base_metadata,
-                        "status_code": response.status_code,
-                    }
-                )
+                if hasattr(span, "update"):
+                    span.update(
+                        metadata={
+                            **base_metadata,
+                            "status_code": response.status_code,
+                        }
+                    )
                 langfuse_client.flush()
             except Exception:
                 pass
