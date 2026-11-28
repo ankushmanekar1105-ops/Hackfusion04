@@ -1,86 +1,111 @@
-import os
-import pandas as pd
-from datetime import datetime, timezone
-import chromadb
-from chromadb.utils import embedding_functions
-from dotenv import load_dotenv
+import math
+import re
+from collections import Counter
+from typing import List, Dict, Any
 
-load_dotenv()
+_DOCUMENTS: List[Dict[str, Any]] = []
+_IDF: Dict[str, float] = {}
 
-CHROMA_PERSIST_DIR = os.getenv("CHROMA_PERSIST_DIR", "./chroma_db")
-DATA_DIR = os.getenv("DATA_DIR", "../data")
 
-chroma_client = chromadb.PersistentClient(path=CHROMA_PERSIST_DIR)
-default_ef = embedding_functions.DefaultEmbeddingFunction()
+def _tokenize(text: str) -> List[str]:
+    return re.findall(r"\w+", text.lower())
 
-collection = chroma_client.get_or_create_collection(
-    name="grievance_history",
-    embedding_function=default_ef
-)
 
-def _compute_resolution_days(submission_date: str, resolution_date: str) -> float:
-    """Compute resolution days from submission and resolution date strings."""
-    if not submission_date or not resolution_date:
-        return 2.0
-    try:
-        d1 = datetime.fromisoformat(str(submission_date).strip())
-        d2 = datetime.fromisoformat(str(resolution_date).strip())
-        return round(abs((d2 - d1).total_seconds() / 86400.0), 1)
-    except Exception:
-        return 2.0
+def _rebuild_index() -> None:
+    global _IDF
+    total_docs = len(_DOCUMENTS)
+    if total_docs == 0:
+        _IDF = {}
+        return
+    df: Counter = Counter()
+    for doc in _DOCUMENTS:
+        df.update(set(doc["_tokens"]))
+    _IDF = {
+        term: math.log((total_docs + 1) / (freq + 1)) + 1.0
+        for term, freq in df.items()
+    }
+    for doc in _DOCUMENTS:
+        tf = Counter(doc["_tokens"])
+        vec = {term: (count / len(doc["_tokens"])) * _IDF[term] for term, count in tf.items()}
+        norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
+        doc["_vec"] = vec
+        doc["_norm"] = norm
 
-def index_historical_grievances():
-    hist_path = os.path.join(DATA_DIR, "mock_grievance_history.csv")
-    if not os.path.exists(hist_path):
-        return 0
-    if collection.count() > 0:
-        return collection.count()
 
-    df = pd.read_csv(hist_path).fillna("")
-    ids, docs, metadatas = [], [], []
-    for idx, row in df.iterrows():
-        gid = str(row.get("grievance_id", f"HIST-{idx}"))
-        text = str(row.get("complaint_text", ""))
-        res_text = str(row.get("resolution_text", ""))
-        doc = f"Complaint: {text} | Resolution: {res_text}"
-        submission_date = str(row.get("submission_date", "")).strip()
-        resolution_date = str(row.get("resolution_date", "")).strip()
-        resolution_days = _compute_resolution_days(submission_date, resolution_date) if resolution_date else 2.0
-        ids.append(gid)
-        docs.append(doc)
-        metadatas.append({
-            "grievance_id": gid,
-            "category_id": str(row.get("category_id", "")),
-            "taluka": str(row.get("broad_location_taluka", row.get("taluka", ""))),
-            "locality": str(row.get("broad_location_locality", row.get("locality", ""))),
-            "resolution_days": resolution_days,
-            "resolution_text": res_text,
-            "resolved_by": str(row.get("resolution_actor", row.get("resolved_by", "HUMAN_OFFICER"))),
-        })
+def init_rag_store(seed_cases: List[Dict[str, Any]] = None) -> int:
+    """Initialize in-memory lightweight vector index (uses <5 MB RAM)."""
+    global _DOCUMENTS
+    _DOCUMENTS = []
+    if seed_cases:
+        for idx, item in enumerate(seed_cases):
+            text = (
+                f"{item.get('category_id', '')} {item.get('taluka', '')} "
+                f"{item.get('complaint_text', '')} {item.get('resolution_text', '')}"
+            )
+            tokens = _tokenize(text) or ["general"]
+            _DOCUMENTS.append({
+                "grievance_id": item.get("grievance_id", f"HIST-{idx+1:04d}"),
+                "category_id": item.get("category_id", "CAT-01"),
+                "taluka": item.get("taluka", "Nanded"),
+                "complaint_text": item.get("complaint_text", ""),
+                "resolution_text": item.get("resolution_text", "Resolved via standard departmental SOP."),
+                "resolution_days": float(item.get("resolution_days", 3.0)),
+                "_tokens": tokens,
+            })
+    _rebuild_index()
+    return len(_DOCUMENTS)
 
-    if ids:
-        collection.add(ids=ids, documents=docs, metadatas=metadatas)
-    return len(ids)
 
-def retrieve_similar_cases(query_text: str, top_k: int = 3):
-    if collection.count() == 0:
-        index_historical_grievances()
-    if collection.count() == 0:
+def add_case_to_store(case: Dict[str, Any]) -> None:
+    """Add a newly resolved grievance to the lightweight index."""
+    text = (
+        f"{case.get('category_id', '')} {case.get('taluka', '')} "
+        f"{case.get('complaint_text', '')} {case.get('resolution_text', '')}"
+    )
+    tokens = _tokenize(text) or ["general"]
+    _DOCUMENTS.append({
+        "grievance_id": case.get("grievance_id", f"HIST-{len(_DOCUMENTS)+1:04d}"),
+        "category_id": case.get("category_id", "CAT-01"),
+        "taluka": case.get("taluka", "Nanded"),
+        "complaint_text": case.get("complaint_text", ""),
+        "resolution_text": case.get("resolution_text", "Resolved via standard departmental SOP."),
+        "resolution_days": float(case.get("resolution_days", 3.0)),
+        "_tokens": tokens,
+    })
+    _rebuild_index()
+
+
+def retrieve_similar_cases(query_text: str, top_k: int = 3) -> List[Dict[str, Any]]:
+    """Return top-k most similar historical cases using cosine similarity."""
+    if not _DOCUMENTS:
         return []
+    q_tokens = _tokenize(query_text)
+    if not q_tokens:
+        return []
+    q_tf = Counter(q_tokens)
+    q_vec = {
+        term: (count / len(q_tokens)) * _IDF.get(term, 1.0)
+        for term, count in q_tf.items()
+    }
+    q_norm = math.sqrt(sum(v * v for v in q_vec.values())) or 1.0
 
-    results = collection.query(query_texts=[query_text], n_results=min(top_k, collection.count()))
-    cases = []
-    for i in range(len(results["ids"][0])):
-        meta = results["metadatas"][0][i]
-        dist = results["distances"][0][i] if "distances" in results and results["distances"] else 0.5
-        similarity = round(max(0.0, 1.0 - (dist / 2.0)), 3)
-        cases.append({
-            "grievance_id": meta.get("grievance_id"),
-            "category_id": meta.get("category_id"),
-            "taluka": meta.get("taluka"),
-            "resolution_days": meta.get("resolution_days"),
-            "resolution_text": meta.get("resolution_text"),
-            "resolved_by": meta.get("resolved_by"),
-            "similarity_score": similarity
+    scored = []
+    for doc in _DOCUMENTS:
+        dot = sum(q_val * doc["_vec"].get(term, 0.0) for term, q_val in q_vec.items())
+        sim = dot / (q_norm * doc["_norm"])
+        if sim > 0.05:
+            scored.append((sim, doc))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    results = []
+    for sim, doc in scored[:top_k]:
+        results.append({
+            "grievance_id": doc["grievance_id"],
+            "category_id": doc["category_id"],
+            "taluka": doc["taluka"],
+            "complaint_text": doc["complaint_text"],
+            "resolution_text": doc["resolution_text"],
+            "resolution_days": doc["resolution_days"],
+            "similarity_score": round(min(0.99, sim), 3),
         })
-    return cases
+    return results
