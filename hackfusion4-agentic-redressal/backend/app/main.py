@@ -1,7 +1,6 @@
 import os
 import uuid
 import secrets
-import pandas as pd
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Header, Request
