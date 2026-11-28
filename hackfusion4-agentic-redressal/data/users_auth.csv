@@ -1,0 +1,7 @@
+role,mobile_number,email,name,secret,taluka
+CITIZEN,9876543210,,Rahul Patil,1234,Nanded
+CITIZEN,9123456789,,Sneha Deshmukh,4321,Ardhapur
+OFFICER,,officer@nanded.gov.in,District Grievance Officer,Officer@123,Nanded
+OFFICER,,admin@hackfusion.in,System Vigilance Admin,Admin@123,Nanded
+CITIZEN,4545644582,,ankush,1234,Nanded
+CITIZEN,5518431201,,ankush,12345,Nanded

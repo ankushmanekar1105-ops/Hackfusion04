@@ -1,0 +1,11 @@
+fastapi==0.115.5
+uvicorn==0.32.1
+sqlalchemy==2.0.36
+pydantic==2.10.2
+pandas==2.2.3
+python-multipart==0.0.17
+httpx==0.28.0
+google-genai==0.3.0
+langfuse==2.53.0
+chromadb==0.5.20
+python-dotenv==1.0.1
