@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "frontend/**"
+      - "hackfusion4-agentic-redressal/frontend/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
