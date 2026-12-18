@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<!-- saved from url=(0036)https://ideaflip.com/b/9ydb5emx52ea/ -->
+<html class="full-height wf-notecondensed-n4-active wf-active"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+		
+    
+
+<script type="text/javascript" async="" src="./Ideaflip — java script imp_files/mya4etk6"></script><script async="" src="./Ideaflip — java script imp_files/analytics.js.download"></script><script src="./Ideaflip — java script imp_files/webfontloader.js.download"></script>
+<script>
+  WebFont.load({
+  custom: {
+    families: ['NoteCondensed']
+  },
+  fontactive: function(fontfamily, fvd) {
+    if (window.fontsReady) {
+      window.fontsReady();
+    }
+    window.fontsLoaded = true;
+  }
+  });
+</script>
+
+    <!--Ideaflip stylesheets-->
+    <link rel="stylesheet" type="text/css" href="./Ideaflip — java script imp_files/editor.css">
+    
+
+<link rel="stylesheet" href="./Ideaflip — java script imp_files/chunk-vendors.css">
+<link rel="stylesheet" href="./Ideaflip — java script imp_files/chunk-common.css">
+    <link href="./Ideaflip — java script imp_files/client.css" rel="stylesheet">
+    
+    
+
+
+		<meta name="description" content="Ideaflip — Online sticky notes for planning, brainstorming and organising with your team">
+		<meta property="og:description" content="Ideaflip — Online sticky notes for planning, brainstorming and organising with your team">
+		<meta property="og:title" content="Ideaflip — Online Sticky Notes">
+		<meta property="og:image" content="https://ideaflip.com/static/img/index/screenshot.png">
+		<meta property="og:site_name" content="Ideaflip">
+		<meta name="twitter:card" content="summary_large_image">
+
+		
+      <!--viewport code for iOS and IE -->
+    
+    
+    <meta name="viewport" content="width=device-width,height=device-height">
+    <script>
+    if (!/Mac OS X/.test(navigator.userAgent) && window.innerWidth < 600 && window.devicePixelRatio > 1) {
+      var metas = document.getElementsByTagName('meta');
+      for (let i = 0; i < metas.length; i++) {
+        if (metas[i].getAttribute('name') === 'viewport') {
+          var content = metas[i].getAttribute('content');
+          var scale = window.innerWidth / 600;
+          metas[i].setAttribute('content', content + ',maximum-scale=' + scale + ',minimum-scale=' + scale);
+          break;
+        }
+      }
+    }
+    document.documentElement.addEventListener('touchstart', function (event) {
+      if (event.touches.length > 1) {
+        event.preventDefault();
+      }
+    }, false);
+    var lastTouchEnd = 0;
+    document.documentElement.addEventListener('touchend', function (event) {
+      var now = Date.now();
+       if (now - lastTouchEnd <= 300) {
+         event.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, false);
+    </script>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+
+		<!--favicon code for all broswers. Thanks to http://realfavicongenerator.net/!-->
+		<link rel="apple-touch-icon" sizes="57x57" href="https://ideaflip.com/static/img/fav/apple-touch-icon-57x57.png">
+		<link rel="apple-touch-icon" sizes="60x60" href="https://ideaflip.com/static/img/fav/apple-touch-icon-60x60.png">
+		<link rel="apple-touch-icon" sizes="72x72" href="https://ideaflip.com/static/img/fav/apple-touch-icon-72x72.png">
+		<link rel="apple-touch-icon" sizes="76x76" href="https://ideaflip.com/static/img/fav/apple-touch-icon-76x76.png">
+		<link rel="apple-touch-icon" sizes="114x114" href="https://ideaflip.com/static/img/fav/apple-touch-icon-114x114.png">
+		<link rel="apple-touch-icon" sizes="120x120" href="https://ideaflip.com/static/img/fav/apple-touch-icon-120x120.png">
+		<link rel="apple-touch-icon" sizes="144x144" href="https://ideaflip.com/static/img/fav/apple-touch-icon-144x144.png">
+		<link rel="apple-touch-icon" sizes="152x152" href="https://ideaflip.com/static/img/fav/apple-touch-icon-152x152.png">
+		<link rel="apple-touch-icon" sizes="180x180" href="https://ideaflip.com/static/img/fav/apple-touch-icon-180x180.png">
+		<link rel="icon" type="image/png" href="https://ideaflip.com/static/img/fav/favicon-32x32.png" sizes="32x32">
+		<link rel="icon" type="image/png" href="https://ideaflip.com/static/img/fav/android-chrome-192x192.png" sizes="192x192">
+		<link rel="icon" type="image/png" href="https://ideaflip.com/static/img/fav/favicon-96x96.png" sizes="96x96">
+		<link rel="icon" type="image/png" href="https://ideaflip.com/static/img/fav/favicon-16x16.png" sizes="16x16">
+		<link rel="manifest" href="https://ideaflip.com/static/img/fav/manifest.json">
+		<link rel="shortcut icon" href="https://ideaflip.com/static/img/fav/favicon.ico">
+		<meta name="apple-mobile-web-app-title" content="Ideaflip">
+		<meta name="application-name" content="Ideaflip">
+		<meta name="msapplication-TileColor" content="#f5f870">
+		<meta name="msapplication-TileImage" content="/static/fav/mstile-144x144.png">
+		<meta name="msapplication-config" content="/static/fav/browserconfig.xml">
+		<meta name="theme-color" content="#f5f870">
+
+		
+    <title>Ideaflip — java script imp</title>
+
+	</head>
+	<body class="full-height stationery-drawer-open" style="cursor: default;">
+		<div class="content-wrapper">
+			<div class="">
+				
+      
+      <p style="font-family: NoteCondensed; position: absolute;">.</p>
+
+    <div id="editor"><canvas style="position: absolute; inset: 0px; width: 1396.36px; height: 711.273px;" width="1745.4499999999998" height="889.0912500000001"></canvas></div>
+
+    
+    <div id="components"><img id="remote_cursor" src="./Ideaflip — java script imp_files/pointer.svg" height="24" width="24"> <div data-v-499b0442="" id="board-message" class="topmiddle"><div data-v-499b0442="" class="content" style="display: none;"></div></div> <div id="locked-indicator"><div class="ff ff-2x ff-locked">
+          locked!
+        </div></div> <!----> <div data-v-e4c916dc="" id="timeslider" style="display: none;"><div data-v-e4c916dc="" id="timeslider-component"><div data-v-e4c916dc="" id="timeslider-thumbnail"><img data-v-e4c916dc=""></div></div></div> <div data-v-f832019a=""><div data-v-f832019a="" id="user-panel" class="drawer-open"><div data-v-22ac7b79="" data-v-f832019a="" class="sync-indicator fixed"><!----><div data-v-22ac7b79="" class="v-spinner" style="display: none;"><div class="v-square" style="background-color: rgb(0, 0, 0); height: 21px; width: 21px;"></div></div></div><!----><div data-v-3caab334="" data-v-f832019a="" class="users-invite fixed"><div data-v-810238ca="" data-v-3caab334="" class="invite-icon"><button data-v-810238ca="" class="ff ff-plus-square ff-outline"></button><div data-v-810238ca="" placement="bottom-start" offset="-3,-27" theme="ideaflip-vertical"><div></div></div></div></div><ul data-v-e41eedf0="" data-v-f832019a="" id="users" class="shrinkable"><li data-v-4d0b1cae="" data-v-e41eedf0="" class=""><img data-v-4d0b1cae="" data-user-id="kebshi8qd4pd" src="./Ideaflip — java script imp_files/unnamed.png" class="avatar-img"><!----><div data-v-4d0b1cae="" placement="bottom-start" offset="1,-26" theme="ideaflip-vertical"><div></div></div></li></ul><!----><!----></div><!----></div> <!----> <!----> <div data-v-2a2f92f4="" id="navigation" style=""><!----><div data-v-2a2f92f4="" class="navigation"><!----><div data-v-2a2f92f4="" class="icons"><div data-v-810238ca="" data-v-2a2f92f4="" class="map nav"><button data-v-810238ca="" class="ff ff-map ff-outline"></button><div data-v-810238ca="" placement="right" offset="-2,-18" theme="ideaflip"><div></div></div></div><div data-v-810238ca="" data-v-2a2f92f4="" class="nav"><button data-v-810238ca="" class="ff ff-plus ff-outline"></button><div data-v-810238ca="" placement="right" offset="-2,-18" theme="ideaflip"><div></div></div></div><div data-v-810238ca="" data-v-2a2f92f4="" class="nav"><button data-v-810238ca="" class="ff ff-minus ff-outline"></button><div data-v-810238ca="" placement="right" offset="-2,-18" theme="ideaflip"><div></div></div></div><div data-v-3d36c7fa="" data-v-2a2f92f4="" class="find align-bottom"><!----><div data-v-810238ca="" data-v-3d36c7fa="" class="nav find"><button data-v-810238ca="" class="ff ff-search ff-outline"></button><div data-v-810238ca="" placement="right" offset="-2,-18" theme="ideaflip"><div></div></div></div><!----></div></div></div></div> <div id="select_hint"><img src="./Ideaflip — java script imp_files/select-hint.png" height="240px" width="240px"></div> <div id="arrow_hint"><img src="./Ideaflip — java script imp_files/arrow-hint.png" height="240px" width="240px"></div> <div id="copier" style="display: none;"><img src="./Ideaflip — java script imp_files/copier-@2x.png" height="100px" width="100px"></div> <div id="launcher"><img src="./Ideaflip — java script imp_files/launcher-@2x.png" height="100px" width="100px"></div> <div id="rubbish" style="display: none;"><img src="./Ideaflip — java script imp_files/rubbish-@2x.png" height="100px" width="100px"></div> <div data-v-eeb34908="" class="editor-drawers"><div data-v-14b8ddb5="" data-v-eeb34908="" class="tab-bar" style=""><nav data-v-14b8ddb5="" id="tabs"><div data-v-14b8ddb5="" class="tab"><span data-v-14b8ddb5="" title="Recycling" alt="Recycling" class="ff ff-trash"></span></div><div data-v-14b8ddb5="" class="tab"><span data-v-14b8ddb5="" title="History" alt="History" class="ff ff-undo"></span></div><!----><div data-v-14b8ddb5="" class="tab"><span data-v-14b8ddb5="">Tools</span></div><div data-v-14b8ddb5="" class="tab selected"><span data-v-14b8ddb5="">Stationery</span></div><!----></nav></div><div data-v-eeb34908="" id="drawer" class="drawer" style=""><!----><div data-v-eeb34908="" id="stationery"><div data-v-a3c4e222="" class="drawer-section"><div data-v-a3c4e222="" class="drawer-info"><h2 data-v-a3c4e222="">Stuff to Add</h2><p data-v-a3c4e222=""> Click on a note to add it to your board. Or just start typing to add a stack of notes... </p><!----></div><div data-v-a3c4e222="" class="palette"><canvas data-v-a3c4e222="" class="palette-canvas" style="width: 218px; height: 864.733px; cursor: default;" width="272.5" height="1080.9166666666667"></canvas></div></div><div data-v-a3c4e222="" class="drawer-section"><div data-v-a3c4e222="" class="drawer-info"><h2 data-v-a3c4e222="">Groups</h2><p data-v-a3c4e222=""> Work with multiple notes. Use press and hold on the board to create them quickly! </p><!----></div><div data-v-a3c4e222="" class="palette"><canvas data-v-a3c4e222="" class="palette-canvas" style="width: 218px; height: 205.671px; cursor: default;" width="272.5" height="257.0884776381932"></canvas></div></div><div data-v-a3c4e222="" class="drawer-section"><div data-v-a3c4e222="" class="drawer-info"><h2 data-v-a3c4e222="">Dots and Spots</h2><!----><!----></div><div data-v-a3c4e222="" class="palette"><canvas data-v-a3c4e222="" class="palette-canvas" style="width: 218px; height: 130.8px;" width="272.5" height="163.5"></canvas></div></div><div data-v-a3c4e222="" class="drawer-section"><div data-v-a3c4e222="" class="drawer-info"><h2 data-v-a3c4e222="">Buttons and Badges</h2><p data-v-a3c4e222=""> A selection of stickers for giving feedback on the board. </p><!----></div><div data-v-a3c4e222="" class="palette"><canvas data-v-a3c4e222="" class="palette-canvas" style="width: 218px; height: 677.696px; cursor: copy;" width="272.5" height="847.1195652173913"></canvas></div></div><div id="file_upload" class="drawer-section"><div class="drawer-info"><h2>Images/Files</h2><p> You can add images, PDFs, or other files to store on the board. </p><div data-v-22a02a4f=""><!----><div data-v-22a02a4f="" id="dropzone" class="dropzone dz-clickable"><div data-v-22a02a4f="" class="dz-default dz-message"></div></div><div data-v-22a02a4f="" style="display: none;"><div data-v-22a02a4f="" class="dz-preview dz-file-preview"><div data-v-22a02a4f="" class="dz-img-thumbnail"><img data-v-22a02a4f="" data-dz-thumbnail="" draggable="false" class="dz-img"><div data-v-22a02a4f="" class="dz-filename"><span data-v-22a02a4f="" data-dz-name=""></span></div></div><div data-v-22a02a4f="" class="dz-progress"><span data-v-22a02a4f="" data-dz-uploadprogress="" class="dz-upload"></span></div><div data-v-22a02a4f="" class="dz-details"><div data-v-22a02a4f="" class="dz-size"><span data-v-22a02a4f="" data-dz-size=""></span></div><div data-v-22a02a4f="" class="dz-error-message"><span data-v-22a02a4f="" data-dz-errormessage=""></span></div><div data-v-22a02a4f="" class="dz-wait-mark"><img data-v-22a02a4f="" src="./Ideaflip — java script imp_files/wait.svg"></div><div data-v-22a02a4f="" class="dz-success-mark"><img data-v-22a02a4f="" src="./Ideaflip — java script imp_files/tick.svg"></div><div data-v-22a02a4f="" class="dz-error-mark"><img data-v-22a02a4f="" src="./Ideaflip — java script imp_files/cross.svg"></div></div></div></div></div></div><div id="image_add_pad" class="palette"></div></div><div data-v-26948303="" id="url_upload" class="drawer-info url"><h2 data-v-26948303="">Take a snapshot of a web page</h2><p data-v-26948303=""> If you enter a URL here, Ideaflip will go and take a snapshot of the page, or grab the image from that location: </p><form data-v-26948303="" id="add_url" class="drawer-buttons"><input data-v-26948303="" type="url" name="url" placeholder="http://" class="url-input input"><button data-v-26948303="" disabled="disabled">Add</button></form></div></div><div data-v-12999bfe="" data-v-eeb34908="" id="tools" style="display: none;"><div data-v-12999bfe="" class="start-trial-form"><p data-v-12999bfe="">The facilitator tools are available as part of the Professional plan.</p><div data-v-5fb458d9="" data-v-12999bfe=""><form data-v-5fb458d9="" action="https://ideaflip.com/trial/?source=tools" method="post"><input data-v-5fb458d9="" type="hidden" name="csrfmiddlewaretoken" value="WVeswE5Yzp7xs77vHPilKUg8p2ibqOCT7VBXfV2jPHZ3JwTOqyBt5gC8PqihtYp4"><input data-v-5fb458d9="" type="hidden" name="return_to" value="/b/9ydb5emx52ea/"><button data-v-5fb458d9="" type="submit" class="button is-lozenge">Start Free Trial</button></form></div></div><div data-v-12999bfe="" class="drawer-section drawer-info disabled"><h2>Ground Rules</h2><div data-v-4a92114a="" class="tools"><div data-v-4a92114a="" class="switch-button disabled"><label data-v-4a92114a="" class="slider-switch"><input data-v-4a92114a="" disabled="disabled" type="checkbox"><div data-v-4a92114a="" class="checkbox"></div></label></div><div data-v-4a92114a="" class="switch-label disabled"><div data-v-4a92114a=""><p data-v-4a92114a="">Custom message for guests is <strong data-v-4a92114a="">OFF</strong>.</p></div></div></div><div class="reveal"><p>Set the scene with an introductory message displayed to invited users when they first visit this board.</p><!----></div></div><div data-v-d3f7e2a0="" data-v-12999bfe="" class="drawer-section drawer-info disabled"><h2 data-v-d3f7e2a0="">Lock Board</h2><div data-v-4a92114a="" data-v-d3f7e2a0="" class="tools"><div data-v-4a92114a="" class="switch-button disabled"><label data-v-4a92114a="" class="slider-switch"><input data-v-4a92114a="" disabled="disabled" type="checkbox"><div data-v-4a92114a="" class="checkbox"></div></label></div><div data-v-4a92114a="" class="switch-label disabled"><p data-v-d3f7e2a0="" data-v-4a92114a="">The board is <strong data-v-d3f7e2a0="" data-v-4a92114a="">EDITABLE</strong>.</p></div></div><div data-v-d3f7e2a0="" class="reveal follow-info"><p data-v-d3f7e2a0="">The user selected for follow me can edit, even when the board is locked.</p></div></div><div data-v-24018e58="" data-v-12999bfe="" class="drawer-section drawer-info disabled"><h2 data-v-24018e58="">Follow Me</h2><div data-v-4a92114a="" data-v-24018e58="" class="tools"><div data-v-4a92114a="" class="switch-button disabled"><label data-v-4a92114a="" class="slider-switch"><input data-v-4a92114a="" disabled="disabled" type="checkbox"><div data-v-4a92114a="" class="checkbox"></div></label></div><div data-v-4a92114a="" class="switch-label disabled"><div data-v-24018e58="" data-v-4a92114a=""><!----></div></div></div><div data-v-24018e58="" class="reveal follow-info"><button data-v-24018e58="" disabled="disabled"><span data-v-24018e58="" class="ff ff-film"><span data-v-24018e58="" class="ff ff-fill ff-film-fill"></span></span><span data-v-24018e58="" class="label"> Everyone  shares the <strong data-v-24018e58="">SAME</strong> view. </span></button><button data-v-24018e58="" disabled="disabled"><span data-v-24018e58="" class="ff ff-pointer"><span data-v-24018e58="" class="ff ff-fill ff-pointer-fill"></span></span><span data-v-24018e58="" class="label"> Your pointer is <strong data-v-24018e58="">VISIBLE</strong>. </span></button><p data-v-24018e58="">Choose whose view or pointer everyone will see by clicking on their user icon at the top of the screen.</p></div></div><div data-v-305e2da1="" data-v-12999bfe="" class="timer drawer-section drawer-info disabled"><h2 data-v-305e2da1="">Countdown Timer</h2><div data-v-4a92114a="" data-v-305e2da1="" class="tools"><div data-v-4a92114a="" class="switch-button disabled"><label data-v-4a92114a="" class="slider-switch"><input data-v-4a92114a="" disabled="disabled" type="checkbox"><div data-v-4a92114a="" class="checkbox"></div></label></div><div data-v-4a92114a="" class="switch-label disabled"><div data-v-305e2da1="" data-v-4a92114a=""><p data-v-305e2da1="" data-v-4a92114a="">The countdown clock is <strong data-v-305e2da1="" data-v-4a92114a="">OFF</strong>.</p></div></div></div><div data-v-305e2da1="" class="reveal"><div data-v-305e2da1=""><p data-v-305e2da1="">If you'd like to set a time limit for your colleagues, set it here!</p></div><div data-v-305e2da1=""><div data-v-eff0350c="" data-v-305e2da1="" class="number-clicker"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-up"></span></button><input data-v-eff0350c="" disabled="disabled" class="digit"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-down"></span></button></div><div data-v-eff0350c="" data-v-305e2da1="" class="number-clicker"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-up"></span></button><input data-v-eff0350c="" disabled="disabled" class="digit"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-down"></span></button></div><span data-v-305e2da1="" class="divider">:</span><div data-v-eff0350c="" data-v-305e2da1="" class="number-clicker"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-up"></span></button><input data-v-eff0350c="" disabled="disabled" class="digit"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-down"></span></button></div><div data-v-eff0350c="" data-v-305e2da1="" class="number-clicker"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-up"></span></button><input data-v-eff0350c="" disabled="disabled" class="digit"><button data-v-eff0350c="" disabled="disabled"><span data-v-eff0350c="" class="ff ff-scroll-down"></span></button></div></div><div data-v-305e2da1="" class="drawer-buttons"><button data-v-305e2da1="" disabled="disabled"> Go </button><button data-v-305e2da1="" disabled="disabled"> Pause </button><button data-v-305e2da1="" disabled="disabled"> Set </button></div></div></div><div data-v-30fcb39c="" data-v-12999bfe="" class="drawer-section drawer-info disabled"><h2 data-v-30fcb39c="">Private Scratchpad</h2><div data-v-4a92114a="" data-v-30fcb39c="" class="tools"><div data-v-4a92114a="" class="switch-button disabled"><label data-v-4a92114a="" class="slider-switch"><input data-v-4a92114a="" disabled="disabled" type="checkbox"><div data-v-4a92114a="" class="checkbox"></div></label></div><div data-v-4a92114a="" class="switch-label disabled"><p data-v-30fcb39c="" data-v-4a92114a="">User workspaces are <strong>UNAVAILABLE</strong>.</p></div></div><div data-v-30fcb39c="" class="reveal"><p data-v-30fcb39c="" class="instructions"> Each user has their own private workspace to draft notes in at the bottom of the screen. </p></div></div><div data-v-4c64ea1b="" data-v-12999bfe="" class="drawer-section drawer-info disabled"><h2 data-v-4c64ea1b="">Template</h2><div data-v-4a92114a="" data-v-4c64ea1b="" class="tools"><div data-v-4a92114a="" class="switch-button disabled"><label data-v-4a92114a="" class="slider-switch"><input data-v-4a92114a="" disabled="disabled" type="checkbox"><div data-v-4a92114a="" class="checkbox"></div></label></div><div data-v-4a92114a="" class="switch-label disabled"><p data-v-4c64ea1b="" data-v-4a92114a="">Use this <strong>BOARD</strong> as a template.</p></div></div><div data-v-4c64ea1b="" class="reveal"><p data-v-4c64ea1b="" class="instructions">Use the Template tab to design, preview and publish your own template.</p></div></div></div><!----><!----><!----></div><div data-v-eeb34908="" id="add_scroll" style=""><span data-v-eeb34908="" id="add_scroll_down" class="ff ff-2x ff-scroll-down"></span><span data-v-eeb34908="" id="add_scroll_up" class="ff ff-2x ff-scroll-up"></span></div></div> <!----> <div id="edit_dialog" class="edit_dialog" style="display: none;"><div data-v-299fc2a3="" class="editor_actions"><div data-v-810238ca="" data-v-299fc2a3="" class="os"><button data-v-810238ca="" class="ff ff-resize-rotate"></button><div data-v-810238ca="" placement="left" offset="26,20" theme="ideaflip"><div></div></div></div><div data-v-810238ca="" data-v-299fc2a3="" class="copying"><button data-v-810238ca="" class="ff ff-copy-one"></button><div data-v-810238ca="" placement="left" offset="26,20" theme="ideaflip"><div></div></div></div><div data-v-810238ca="" data-v-299fc2a3="" class="deleting"><button data-v-810238ca="" class="ff ff-trash-one"></button><div data-v-810238ca="" placement="left" offset="26,20" theme="ideaflip"><div></div></div></div><div data-v-810238ca="" data-v-299fc2a3="" class="locking"><button data-v-810238ca="" class="ff ff-unlocked"></button><div data-v-810238ca="" placement="left" offset="-2,20" theme="ideaflip"><div></div></div></div></div><div data-v-618fa470="" class="editor_tabs"><ul data-v-618fa470="" class="accordion-tabs-minimal"><!----><!----><!----><!----><!----></ul></div><div data-v-2cadeb60="" class="buttons"><!----><!----><!----><button data-v-2cadeb60="" class="cancel"><span data-v-2cadeb60="" class="ff ff-2x ff-cancel"></span><span data-v-2cadeb60="" id="cancel">Cancel</span></button><button data-v-2cadeb60="" class="ok"><span data-v-2cadeb60="" class="ff ff-2x ff-ok"></span><span data-v-2cadeb60="" id="ok">OK</span></button></div></div> <div><!----><!----><!----><!----><!----><!----></div> <div data-v-30f72d38=""><button data-v-30f72d38="" class="js-menu-trigger sliding-menu-button"><span data-v-30f72d38="" id="icon-logo" class="ff ff-ideaflip-logo"></span></button><nav data-v-30f72d38="" class="js-menu sliding-menu-content"><ul data-v-30f72d38="" class="accordion"><li data-v-30f72d38="" id="dashboard"><a data-v-30f72d38="" href="https://ideaflip.com/" target="_top" class="toollink"><span data-v-30f72d38="" class="ff ff-mu ff-home"></span>Dashboard</a></li><!----><li data-v-30f72d38=""><a data-v-30f72d38="" href="https://howto.ideaflip.com/" target="_blank" class="toollink"><span data-v-30f72d38="" class="ff ff-mu ff-help"></span>How to use</a></li><li data-v-30f72d38="" id="invite"><button data-v-30f72d38="" class="toollink"><span data-v-30f72d38="" class="ff ff-mu ff-invite"></span>Invite &amp; Permissions</button></li><li data-v-30f72d38="" id="quickentry"><button data-v-30f72d38="" class="toollink"><span data-v-30f72d38="" class="ff ff-mu ff-edit"></span>Quick Entry</button></li><!----><li data-v-30f72d38="" id="copy"><a data-v-30f72d38="" href="https://ideaflip.com/copy/9ydb5emx52ea/" class="toollink"><span data-v-30f72d38="" class="ff ff-mu ff-copy"></span>Copy Board</a></li><li data-v-30f72d38="" id="export"><button data-v-30f72d38="" class="js-accordion-trigger toollink"><span data-v-30f72d38="" class="ff ff-mu ff-cloud-download"></span>Export</button><ul data-v-30f72d38="" class="submenu"><li data-v-30f72d38=""><a data-v-30f72d38="" href="https://ideaflip.com/b/9ydb5emx52ea.png?filename=java%20script%20imp.png" target="_blank" class="toollink indented">PNG<span data-v-30f72d38="" class="ff ff-lg ff-download"></span></a></li><li data-v-30f72d38=""><a data-v-30f72d38="" href="https://ideaflip.com/b/9ydb5emx52ea.pdf?filename=java%20script%20imp.pdf" target="_blank" class="toollink indented">PDF<span data-v-30f72d38="" class="ff ff-lg ff-download"></span></a></li><li data-v-30f72d38=""><a data-v-30f72d38="" href="https://ideaflip.com/b/9ydb5emx52ea.csv" download="java script imp.csv" class="toollink indented">CSV<span data-v-30f72d38="" class="ff ff-lg ff-download"></span></a></li><li data-v-30f72d38=""><a data-v-30f72d38="" href="https://ideaflip.com/b/9ydb5emx52ea.xlsx" download="java script imp.xlsx" class="toollink indented">XLSX<span data-v-30f72d38="" class="ff ff-lg ff-download"></span></a></li><li data-v-30f72d38=""><a data-v-30f72d38="" href="https://ideaflip.com/b/9ydb5emx52ea.canvas" download="java script imp.canvas" class="toollink indented">JSON Canvas<span data-v-30f72d38="" class="ff ff-lg ff-download"></span></a></li></ul></li><li data-v-30f72d38="" id="talk-to-us"><a data-v-30f72d38="" id="Intercom" href="mailto:mya4etk6@incoming.intercom.io" class="toollink"><span data-v-30f72d38="" class="ff ff-mu ff-heart"></span>Talk to Us</a></li></ul></nav><div data-v-30f72d38="" class="js-menu-screen menu-screen"></div></div> <!----></div>
+
+      
+      <div id="library" style="display: none">
+        <div id="quick-entry" class="quick-entry-container">
+        <button class="close"><span class="ff ff-2x ff-cancel"></span></button>
+          <div class="quick-entry">
+            <quick-entry-colors :color="color" :palette="palette"></quick-entry-colors>
+            <input class="quick-entry-new-item" placeholder="Type (and hit Enter) to stack notes!">
+            <div class="quick-entry-items-list">
+              <ul>
+                <li class="quick-entry-item-template">
+                  <div>
+                    <span class="note-color"></span>
+                    <label></label>
+                    <button class="delete"><span class="ff ff-trash"></span></button>
+                  </div>
+                </li>
+              </ul>
+              <div class="brackets empty-list">
+                <button class="add-many"><span class="ff ff-2x ff-ok"></span><span class="add">Add</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="quick-entry-backdrop" class="backdrop"></div>
+
+      <div id="drag-hover-backdrop"></div>
+      <div id="drag-hover-message">
+        <span>Drop files to upload them to the board.</span>
+      </div>
+
+			</div>
+
+			
+				<footer class="footer">
+					<div class="container">
+						<div class="content">
+							
+							
+							<div class="columns">
+								<div class="column">
+									<ul>
+										<li>Ideaflip</li>
+										<li>
+											<a href="https://ideaflip.com/about/">About</a>
+										</li>
+										<li>
+											<a href="https://ideaflip.com/plan/pricing/">Plans &amp; Pricing</a>
+										</li>
+										<li>
+											<a href="https://ideaflip.com/privacy/">Privacy</a>&nbsp; /&nbsp; <a href="https://ideaflip.com/terms/">Terms</a>
+										</li>
+									</ul>
+								</div>
+								<div class="column">
+									<ul>
+										<li>Resources</li>
+										
+										
+										<li>
+											<a href="https://ideaflip.com/blog">Blog</a>
+										</li>
+										
+										
+										
+										<li>
+											<a href="https://ideaflip.com/templates">Templates</a>
+										</li>
+										
+										<li>
+											<a href="https://howto.ideaflip.com/">Help Guides</a>
+										</li>
+									</ul>
+								</div>
+								<div class="column">
+									<ul>
+										<li>Follow Us</li>
+										<li>
+											<a href="https://www.linkedin.com/company/ideaflip">Linkedin</a>
+										</li>
+									</ul>
+								</div>
+							</div>
+							
+
+							<span class="no-wrap">
+								US: <span class="telephone" title="+1 844-433-2354">+1 844-IDEAFLIP</span>  
+							</span>
+							<span class="no-wrap">
+								<span class="copyright">© 2011-2026
+								<a href="https://ideaflip.com/about/">Biggerflip Ltd</a></span>
+							</span>
+						</div>
+					</div>
+				</footer>
+			
+		</div>
+
+		
+<script type="text/javascript">
+  (function() {
+    window.ideaflip = {
+      member: {
+        
+
+        
+        
+        id: 'kebshi8qd4pd',
+        screenName: 'Amane Shiina',
+        
+        welcome: true,
+        subscriber: null,
+        plan: '',
+        trialAvailable: true,
+        manager: false
+        
+      },
+      board: {
+        id: '9ydb5emx52ea',
+        expired: false,
+        title: 'java script imp',
+        team: false,
+        use: {
+          
+          first: false,
+          role: 'own',
+        },
+        editorsCanLock: false,
+        editorsCanTimer: false,
+        url: '/b/9ydb5emx52ea/',
+        
+        inviteUrls: {
+          
+          own: 'https://ideaflip.com/own/9ydb5emx52ea/kAsD5i69m0KG',
+          edit: 'https://ideaflip.com/edit/9ydb5emx52ea/2TpGV73TqySA',
+          contrib: 'https://ideaflip.com/contrib/9ydb5emx52ea/PK7WPAoZsYsn',
+          view: 'https://ideaflip.com/view/9ydb5emx52ea/aa87f4ZpzBDZ',
+        },
+        
+        features: {"boardAllowance": 3, "guestAllowance": 3, "hasTools": false, "hasDropIns": false, "hasPublicTemplates": false}
+      },
+      forms: {
+        pricingUrl: '/plan/pricing/'
+      }
+    };
+  })();
+</script>
+<script id="standard-palette" type="application/json">{"note": [{"rgba": "rgba(245,247,120,1)", "name": "Yellow"}, {"rgba": "rgba(150,250,152,1)", "name": "Green"}, {"rgba": "rgba(114,236,255,1)", "name": "Light Blue"}, {"rgba": "rgba(254,139,230,1)", "name": "Pink"}, {"rgba": "rgba(255,196,76,1)", "name": "Orange"}, {"rgba": "rgba(120,181,255,1)", "name": "Blue"}, {"rgba": "rgba(162,250,236,1)", "name": "Turquoise"}, {"rgba": "rgba(237,239,189,1)", "name": "Cream"}, {"rgba": "rgba(255,142,128,1)", "name": "Red"}, {"rgba": "rgba(186,166,255,1)", "name": "Purple"}, {"rgba": "rgba(255,225,233,1)", "name": "Pale Pink"}, {"rgba": "rgba(117,206,113,1)", "name": "Dark Green"}], "group": [{"rgba": "rgba(123,158,126,0.2)", "name": "Green"}, {"rgba": "rgba(134,165,181,0.2)", "name": "Blue"}, {"rgba": "rgba(168,156,135,0.2)", "name": "Yellow"}, {"rgba": "rgba(168,138,171,0.2)", "name": "Red"}], "tag": [{"rgba": "rgba(0,0,0,1)", "name": "Black"}, {"rgba": "rgba(36,117,67,1)", "name": "Green"}, {"rgba": "rgba(175,24,30,1)", "name": "Red"}, {"rgba": "rgba(42,61,166,1)", "name": "Blue"}], "dot": [{"rgba": "rgba(246,72,75,1)", "name": "Red"}, {"rgba": "rgba(121,187,84,1)", "name": "Green"}, {"rgba": "rgba(95,157,230,1)", "name": "Blue"}, {"rgba": "rgba(250,253,140,1)", "name": "Yellow"}, {"rgba": "rgba(163,101,211,1)", "name": "Purple"}, {"rgba": "rgba(245,187,97,1)", "name": "Orange"}], "pen": [{"rgba": "rgba(91,89,98,1)", "name": "Black"}, {"rgba": "rgba(86,173,125,1)", "name": "Green"}, {"rgba": "rgba(243,84,87,1)", "name": "Red"}, {"rgba": "rgba(73,102,189,1)", "name": "Blue"}]}</script>
+<script id="standard-stationery" type="application/json">[{"title": "Stuff to Add", "description": "Click on a note to add it to your board. Or just start typing to add a stack of notes...", "helpUrl": "", "content": [{"type": "group", "subtype": "note", "stencil": "@ideaflip/note-square", "pos": {"x": -1300, "y": -1600, "o": -0.1, "s": 1}, "color": {"r": 245, "g": 247, "b": 120, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "617f5804-7499-416d-b5b3-00d30d541fe7"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-square", "pos": {"x": -1025, "y": -1600, "o": 0.05, "s": 1}, "color": {"r": 150, "g": 250, "b": 152, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "a84f64c2-9301-4f54-9659-a39b43be7866"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-square-1", "pos": {"x": -1300, "y": -1350, "o": -0.05, "s": 1}, "color": {"r": 114, "g": 236, "b": 255, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "a924351d-a209-47cb-9bdb-b8296b97b409"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-square-2", "pos": {"x": -1025, "y": -1350, "o": 0.1, "s": 1}, "color": {"r": 254, "g": 139, "b": 230, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "b5c2c076-118e-43f4-975f-1ce07bb3ea68"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-circle", "pos": {"x": -1300, "y": -1100, "o": 0.1, "s": 1}, "color": {"r": 237, "g": 239, "b": 189, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "fae81e96-c880-4f2b-95f7-6e057dd98aa1"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-hexagon", "override": {"pos": {"s": 1}}, "pos": {"x": -1025, "y": -1100, "o": -0.1, "s": 0.9}, "color": {"r": 186, "g": 166, "b": 255, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "8047b812-8919-43c7-9c91-0c530851c568"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-diamond", "pos": {"x": -1300, "y": -850, "o": -0.05, "s": 1}, "color": {"r": 255, "g": 142, "b": 128, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "dd771606-456b-406f-978b-7086d6884e67"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-rectangle", "override": {"pos": {"s": 1}}, "pos": {"x": -1025, "y": -850, "o": -0.1, "s": 1.1}, "color": {"r": 162, "g": 250, "b": 236, "a": 1.0}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "2b716762-9ebb-4af9-a0f6-eff8908aa50c"}, {"type": "group", "subtype": "note", "stencil": "@ideaflip/note-card", "override": {"pos": {"s": 1}}, "pos": {"x": -1300, "y": -600, "o": 0.05, "s": 0.75}, "color": {"r": 238, "g": 242, "b": 242, "a": 1}, "align": "center", "wrap": "soft", "text": "Go on and edit me...", "id": "ec2dcdc7-99ae-4ed5-a02a-ddc8c248d597"}, {"type": "group", "subtype": "tag", "stencil": "@ideaflip/tag", "override": {"pos": {"s": 0.5}}, "pos": {"x": -1025, "y": -600, "o": -0.1, "s": 0.75}, "color": {"r": 0, "g": 0, "b": 0, "a": 1}, "tagw": 300, "tagh": 66, "w": 320, "h": 120, "text": "I AM A TAG", "wrap": "none", "id": "f8778a61-e2b0-401c-ba82-79cc2cbb3c2c"}, {"type": "text", "pos": {"x": -1300, "y": -375, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.55}}, "w": 800, "h": 400, "align": "center", "text": "A single line of text", "font": "NoteCondensed", "wrap": "none", "size": 50, "id": "bba66e09-95d7-4e6a-a120-eabb7a296810"}, {"type": "text", "override": {"pos": {"s": 0.5}}, "pos": {"x": -1025, "y": -375, "o": 0, "s": 0.75}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.55}}, "w": 300, "h": 300, "align": "center", "text": "A block of text in a square.", "font": "NoteCondensed", "wrap": "soft", "id": "5a89265d-479b-46e7-9fc6-db8b4a20bfed"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "e6fe0cc1-b433-463c-975d-f98295231b52", "index": 0, "length": 2, "size": 30, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1300, "y": -125, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "straight", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "e6fe0cc1-b433-463c-975d-f98295231b52", "index": 1, "pos": {"x": -1300, "y": -125, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.8}}], "id": "f8864cc8-00cd-4517-b4d6-48b993cabc3c"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "e2dd7f34-4297-4794-a363-b97b9dba4503", "index": 0, "length": 2, "size": 0, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1025, "y": -125, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "straight", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "e2dd7f34-4297-4794-a363-b97b9dba4503", "index": 1, "pos": {"x": -1025, "y": -125, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 50, "g": 50, "b": 50}}}], "id": "b8546ddc-29d2-48d6-941b-43754aa344b4"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "0ab32c62-bd75-478c-b869-fa48faaf0ebe", "index": 0, "length": 2, "size": 30, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1300, "y": 75, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "curved", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}, {"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -22, "y": -30, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "0ab32c62-bd75-478c-b869-fa48faaf0ebe", "index": 1, "pos": {"x": -1300, "y": 75, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.8}}], "id": "d65f0977-dab7-49ce-92fa-958126f48c6f"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "91659ba4-7ae3-4e8f-b0a2-a8add41dcb54", "index": 0, "length": 2, "size": 0, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1025, "y": 75, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "curved", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}, {"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -22, "y": -30, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "91659ba4-7ae3-4e8f-b0a2-a8add41dcb54", "index": 1, "pos": {"x": -1025, "y": 75, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 50, "g": 50, "b": 50}}}], "id": "1a88705c-2754-426a-ae30-3f553eb2afee"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "600d20db-28c1-4e08-85b1-0cf0a62e95f7", "index": 0, "length": 2, "size": 30, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1300, "y": 275, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "square_horizontal", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}, {"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "floats": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "600d20db-28c1-4e08-85b1-0cf0a62e95f7", "index": 1, "pos": {"x": -1300, "y": 275, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.8}}], "id": "e900df94-2c80-4676-92ba-9803e5010580"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "0c51e8be-f990-4787-8fdb-94fb656c802c", "index": 0, "length": 2, "size": 0, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1025, "y": 275, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "square_horizontal", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}, {"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "floats": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "0c51e8be-f990-4787-8fdb-94fb656c802c", "index": 1, "pos": {"x": -1025, "y": 275, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 50, "g": 50, "b": 50}}}], "id": "47a82da5-32cc-4c75-a62a-6b163e457c7b"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "2865ad5a-e8d0-4231-b038-b51754cb58cb", "index": 0, "length": 2, "size": 30, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1300, "y": 490, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "square_vertical", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}, {"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "floats": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "2865ad5a-e8d0-4231-b038-b51754cb58cb", "index": 1, "pos": {"x": -1300, "y": 490, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.8}}], "id": "3b9603db-ec9f-46cc-abe2-9530e918bdbf"}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "id": "0b694412-fa9d-4e00-bc89-a6c9abcb0fd0", "index": 0, "length": 2, "size": 0, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.937}, "w": 7.5, "cap": "butt", "join": "square"}, "pos": {"x": -1025, "y": 490, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "arrowType": "square_vertical", "children": [{"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "pos": {"x": -100, "y": 75, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}, {"type": "circle", "live": true, "ui": true, "lockRotate": true, "lockScale": true, "floats": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 0.15}}}]}, {"type": "arrangement", "subtype": "arrow", "override": {"pos": {"s": 1}}, "shader": {"type": "stroke", "color": {"r": 50, "g": 50, "b": 50, "a": 0.996}, "w": 7.5, "cap": "butt", "join": "square"}, "with": "0b694412-fa9d-4e00-bc89-a6c9abcb0fd0", "index": 1, "pos": {"x": -1025, "y": 490, "o": 0, "s": 0.85}, "lockRotate": true, "lockScale": true, "children": [{"type": "circle", "live": true, "lockRotate": true, "lockScale": true, "pos": {"x": 100, "y": -75, "o": 0, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 50, "g": 50, "b": 50}}}], "id": "552bd1f7-6a82-4a0b-980e-1ae24953cbed"}], "stencils": {"@ideaflip/note-square": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": -100, "y": -100}, {"x": 0, "y": -100}, {"x": 100, "y": -100}, {"x": -100, "y": 0}, {"x": 100, "y": 0}, {"x": -100, "y": 100}, {"x": 0, "y": 100}, {"x": 100, "y": 100}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "w": 600, "h": 600, "url": "/static/img/corner1.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": -200, "y": -200}, {"type": "l", "x": 200, "y": -200}, {"type": "l", "x": 195, "y": 195}, {"type": "l", "x": -200, "y": 200}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0.01, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 0, "g": 0, "b": 0}}, "w": 300, "h": 300, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-square-1": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": -100, "y": -100}, {"x": 0, "y": -100}, {"x": 100, "y": -100}, {"x": -100, "y": 0}, {"x": 100, "y": 0}, {"x": -100, "y": 100}, {"x": 0, "y": 100}, {"x": 100, "y": 100}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 1.571, "s": 0.5}, "w": 600, "h": 600, "url": "/static/img/corner1.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": -200, "y": -200}, {"type": "l", "x": 200, "y": -200}, {"type": "l", "x": 200, "y": 200}, {"type": "l", "x": -195, "y": 195}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": -0.01, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 1}}, "w": 300, "h": 300, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-square-2": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": -100, "y": -100}, {"x": 0, "y": -100}, {"x": 100, "y": -100}, {"x": -100, "y": 0}, {"x": 100, "y": 0}, {"x": -100, "y": 100}, {"x": 0, "y": 100}, {"x": 100, "y": 100}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "w": 600, "h": 600, "url": "/static/img/corner2.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": -200, "y": -200}, {"type": "l", "x": 200, "y": -200}, {"type": "l", "x": 190, "y": 190}, {"type": "l", "x": -200, "y": 200}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": -0.01, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 1}}, "w": 300, "h": 300, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-circle": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": -71, "y": -71}, {"x": 0, "y": -100}, {"x": 71, "y": -71}, {"x": -100, "y": 0}, {"x": 100, "y": 0}, {"x": -71, "y": 71}, {"x": 0, "y": 100}, {"x": 71, "y": 71}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.56}, "w": 512, "h": 512, "url": "/static/img/circle-large.png"}, {"type": "circle", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 1.96}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.56}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 1}}, "w": 240, "h": 240, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-hexagon": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": 0, "y": -117}, {"x": 101, "y": -51}, {"x": 101, "y": 0}, {"x": 101, "y": 51}, {"x": 0, "y": 117}, {"x": -101, "y": 51}, {"x": -101, "y": 0}, {"x": -101, "y": -51}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.7}, "w": 512, "h": 512, "url": "/static/img/hex.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.7}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": 0, "y": -167}, {"type": "l", "x": 145, "y": -84}, {"type": "l", "x": 140, "y": 81}, {"type": "l", "x": 0, "y": 167}, {"type": "l", "x": -145, "y": 84}, {"type": "l", "x": -145, "y": -84}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.7}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 1}}, "w": 240, "h": 168, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-diamond": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": 0, "y": -100}, {"x": 50, "y": -50}, {"x": 100, "y": 0}, {"x": 50, "y": 50}, {"x": 0, "y": 100}, {"x": -50, "y": 50}, {"x": -100, "y": 0}, {"x": -50, "y": -50}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0.8, "s": 0.4}, "w": 600, "h": 600, "url": "/static/img/corner1.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0.8, "s": 0.4}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": -200, "y": -200}, {"type": "l", "x": 200, "y": -200}, {"type": "l", "x": 195, "y": 195}, {"type": "l", "x": -200, "y": 200}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.4}, "shader": {"type": "rgb", "color": {"r": 0, "g": 0, "b": 0}}, "w": 300, "h": 300, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-rectangle": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": -100, "y": -40}, {"x": 0, "y": -40}, {"x": 100, "y": -40}, {"x": -100, "y": 0}, {"x": 100, "y": 0}, {"x": -100, "y": 40}, {"x": 0, "y": 40}, {"x": 100, "y": 40}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "w": 600, "h": 240, "url": "/static/img/corner1.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": -200, "y": -80}, {"type": "l", "x": 200, "y": -80}, {"type": "l", "x": 200, "y": 80}, {"type": "l", "x": -200, "y": 80}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0.01, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 0, "g": 0, "b": 0}}, "w": 300, "h": 100, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-card": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": -150, "y": -100}, {"x": 0, "y": -100}, {"x": 150, "y": -100}, {"x": -150, "y": 0}, {"x": 150, "y": 0}, {"x": -150, "y": 100}, {"x": 0, "y": 100}, {"x": 150, "y": 100}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "w": 900, "h": 600, "url": "/static/img/corner1.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": -300, "y": -200}, {"type": "l", "x": 300, "y": -200}, {"type": "l", "x": 295, "y": 195}, {"type": "l", "x": -300, "y": 200}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0.01, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 0, "g": 0, "b": 0}}, "w": 500, "h": 250, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/note-3x5": {"stencil": {"color": "children.1.shader.color", "text": "children.2.text", "align": "children.2.align", "wrap": "children.2.wrap"}, "snapPoints": [{"x": -166.5, "y": -100}, {"x": 0, "y": -100}, {"x": 166.5, "y": -100}, {"x": -166.5, "y": 0}, {"x": 166.5, "y": 0}, {"x": -166.5, "y": 100}, {"x": 0, "y": 100}, {"x": 166.5, "y": 100}], "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "w": 1000, "h": 600, "url": "/static/img/corner1.png"}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "path": [{"type": "m", "x": -333, "y": -200}, {"type": "l", "x": 333, "y": -200}, {"type": "l", "x": 328, "y": 195}, {"type": "l", "x": -333, "y": 200}, {"type": "z"}]}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 0.5}, "shader": {"type": "rgb", "color": {"r": 0, "g": 0, "b": 0}}, "w": 560, "h": 300, "align": "center", "wrap": "soft", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/tag": {"stencil": {"tagw": ["children.0.w", "children.1.w"], "tagh": ["children.0.h", "children.1.h"], "color": "children.1.shader.color", "w": "children.2.w", "h": "children.2.h", "text": "children.2.text", "wrap": "children.2.wrap"}, "children": [{"type": "shadow", "intangible": true, "pos": {"x": 0, "y": -5, "o": 0, "s": 1}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 1}}, "w": 300, "h": 66}, {"type": "path", "subtype": "editable", "pos": {"x": 0, "y": -5, "o": 0, "s": 1}, "shader": {"type": "rgba", "color": {"r": 127, "g": 127, "b": 127, "a": 1}}, "w": 300, "h": 66}, {"type": "text", "subtype": "editable", "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "shader": {"type": "rgb", "color": {"r": 255, "g": 255, "b": 255}}, "w": 320, "h": 120, "align": "center", "wrap": "none", "size": 48, "text": "", "font": "NoteCondensed"}]}, "@ideaflip/image-photo": {"stencil": {"url": "children.2.url", "w": ["children.2.w", "children.3.w"], "h": "children.2.h", "text": "children.3.text", "align": "children.3.align"}, "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 1.5}, "w": 1000, "h": 1000, "url": "/static/img/corner1.png"}, {"type": "path", "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "shader": {"type": "rgb", "color": {"r": 255, "g": 255, "b": 255}}, "w": 1000, "h": 1000}, {"type": "image", "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "w": 900, "h": 900, "url": ""}, {"type": "text", "pos": {"y": 900, "x": 0, "s": 1, "o": 0}, "shader": {"color": {"r": 0, "b": 0, "g": 0}, "type": "rgb"}, "subtype": "editable", "w": 900, "h": 124, "wrap": "ignoreNewlines", "align": "center", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/image-instant": {"stencil": {"url": "children.2.url", "w": "children.2.w", "h": "children.2.h", "text": "children.3.text", "align": "children.3.align"}, "children": [{"type": "image", "intangible": true, "pos": {"y": 23, "x": 0, "s": 1.5, "o": 0}, "w": 232, "h": 280, "url": "/static/img/corner0.png"}, {"type": "path", "pos": {"y": 23, "x": 0, "s": 1, "o": 0}, "shader": {"color": {"r": 250, "b": 252, "g": 255}, "type": "rgb"}, "w": 232, "h": 280}, {"type": "image", "pos": {"y": 0, "x": 0, "s": 1, "o": 0}, "url": "", "h": 206, "w": 206, "mask": {"h": 206, "w": 206}}, {"type": "text", "subtype": "editable", "pos": {"y": 136, "x": 0, "s": 1, "o": 0}, "shader": {"color": {"r": 0, "b": 0, "g": 0}, "type": "rgb"}, "w": 206, "h": 34, "wrap": "soft", "valign": "top", "align": "center", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/image-opaque": {"stencil": {"w": ["children.0.w", "children.1.w", "children.2.w", "children.3.w"], "h": ["children.0.h", "children.1.h", "children.2.h", "children.3.h"], "url": "children.2.url", "text": "children.3.text", "align": "children.3.align"}, "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 1.5}, "w": 1500, "h": 1500, "url": "/static/img/corner1.png"}, {"type": "path", "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "shader": {"type": "rgb", "color": {"r": 255, "g": 255, "b": 255}}, "w": 1000, "h": 1000}, {"type": "image", "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "w": 900, "h": 900, "url": ""}, {"type": "text", "pos": {"y": 0, "x": 0, "s": 0.95, "o": 0}, "shader": {"color": {"r": 0, "b": 0, "g": 0}, "type": "rgb"}, "subtype": "editable", "w": 900, "h": 900, "wrap": "soft", "align": "center", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/image-transparent": {"stencil": {"w": ["children.0.w", "children.1.w"], "h": ["children.0.h", "children.1.h"], "url": "children.0.url", "text": "children.1.text", "align": "children.1.align"}, "children": [{"type": "image", "transparent": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "w": 900, "h": 900, "url": ""}, {"type": "text", "pos": {"y": 0, "x": 0, "s": 0.95, "o": 0}, "shader": {"color": {"r": 0, "b": 0, "g": 0}, "type": "rgb"}, "subtype": "editable", "w": 900, "h": 900, "wrap": "soft", "align": "center", "text": "", "font": "NoteCondensed"}]}, "@ideaflip/image-background": {"stencil": {"w": ["children.0.w", "children.1.w"], "h": ["children.0.h", "children.1.h"], "url": "children.0.url", "text": "children.1.text", "align": "children.1.align"}, "children": [{"type": "image", "transparent": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "w": 900, "h": 900, "url": ""}, {"type": "text", "pos": {"y": 0, "x": 0, "s": 0.95, "o": 0}, "shader": {"color": {"r": 0, "b": 0, "g": 0}, "type": "rgb"}, "subtype": "editable", "w": 900, "h": 900, "wrap": "soft", "align": "center", "text": "", "font": "NoteCondensed"}]}}, "bounds": {"x": -1450, "y": -1750, "width": 600, "height": 2380}}, {"title": "Groups", "description": "Work with multiple notes. Use press and hold on the board to create them quickly!", "helpUrl": "", "content": [{"type": "group", "subtype": "rectangle", "intangible": true, "lockRotate": true, "pos": {"x": -500.79365039551067, "y": -834.5975253765869, "o": 0, "s": 1}, "shader": [{"color": {"r": 0, "g": 0, "b": 0, "a": 0}, "type": "rgba"}, {"color": {"r": 91, "g": 89, "b": 98, "a": 0.8}, "type": "stroke", "w": 7.500000000000002}], "children": [{"type": "circle", "subtype": "selection", "lockScale": true, "lockRotate": true, "shader": {"color": {"a": 0.15, "r": 0, "b": 0, "g": 0}, "type": "rgb"}, "pos": {"y": -200, "x": -200, "s": 0.5, "o": 0}, "live": true, "ui": true}, {"type": "circle", "subtype": "selection", "lockScale": true, "lockRotate": true, "shader": {"color": {"a": 0.15, "r": 0, "b": 0, "g": 0}, "type": "rgb"}, "pos": {"y": 200, "x": 200, "s": 0.5, "o": 0}, "live": true, "ui": true}, {"type": "text", "subtype": "editable", "h": 150, "shader": {"type": "rgba", "color": {"r": 91, "g": 89, "b": 98, "a": 0.8}}, "pos": {"y": -100, "x": -0.01, "s": 0.8, "o": 0}, "w": 400, "align": "left", "wrap": "soft", "font": "NoteCondensed", "text": "GROUP TITLE"}], "id": "39f42be3-8790-437c-8d35-a9f45e65b5b9"}, {"type": "group", "subtype": "rectangle", "intangible": true, "lockRotate": true, "pos": {"x": 16.52173026505716, "y": -834.5975253765869, "o": 0, "s": 1}, "shader": [{"color": {"r": 0, "g": 0, "b": 0, "a": 0}, "type": "rgba"}, {"color": {"r": 86, "g": 173, "b": 125, "a": 0.8}, "type": "stroke", "w": 7.5}], "children": [{"type": "circle", "subtype": "selection", "lockScale": true, "lockRotate": true, "shader": {"type": "rgba", "color": {"a": 0.15, "r": 0, "b": 0, "g": 0}}, "pos": {"y": -200, "x": -200, "s": 0.5, "o": 0}, "live": true, "ui": true}, {"type": "circle", "subtype": "selection", "lockScale": true, "lockRotate": true, "shader": {"color": {"a": 0.15, "r": 0, "b": 0, "g": 0}, "type": "rgba"}, "pos": {"y": 200, "x": 200, "s": 0.5, "o": 0}, "live": true, "ui": true}, {"type": "text", "subtype": "editable", "h": 150, "shader": {"type": "rgba", "color": {"r": 86, "g": 173, "b": 125, "a": 0.8}}, "pos": {"y": -100, "x": -0.01, "s": 0.8, "o": 0}, "w": 400, "align": "left", "wrap": "soft", "font": "NoteCondensed", "text": "GROUP TITLE"}], "id": "834aae4e-1af1-41dd-9fb2-9b020a345dcb"}, {"type": "group", "subtype": "lasso", "intangible": true, "lockRotate": true, "pos": {"x": -495.2311194206659, "y": -333.96973764055383, "o": 0, "s": 1}, "children": [{"type": "selection", "subtype": "editable", "lockRotate": true, "pos": {"y": 0, "x": 0, "s": 1, "o": 0}, "shader": [{"color": {"r": 0, "g": 0, "b": 0, "a": 0}, "type": "rgba"}, {"color": {"r": 243, "g": 84, "b": 87, "a": 0.8}, "type": "stroke", "w": 7.5}], "path": [{"x": -200, "y": 200, "type": "m"}, {"c1x": -240, "c1y": 160, "c2x": -240, "c2y": -160, "x": -200, "y": -200, "type": "c"}, {"c1x": -160, "c1y": -240, "c2x": 160, "c2y": -240, "x": 200, "y": -200, "type": "c"}, {"c1x": 240, "c1y": -160, "c2x": 240, "c2y": 160, "x": 200, "y": 200, "type": "c"}, {"c1x": 160, "c1y": 240, "c2x": -160, "c2y": 240, "x": -200, "y": 200, "type": "c"}, {"type": "z"}]}, {"lockRotate": true, "lockScale": true, "pos": {"y": -200, "x": -200, "s": 0.7, "o": 0}, "shader": {"color": {"a": 0.3, "r": 0, "b": 0, "g": 0}, "cap": "round", "type": "stroke", "w": 10}, "type": "path", "intangible": true, "ui": true, "path": [{"x": -15.9, "y": 4.8, "type": "m"}, {"c1x": -16.6, "c1y": 8.4, "c2x": -16, "c2y": 11.7, "x": -13.9, "y": 13.8, "type": "c"}, {"c1x": -9.3, "c1y": 18.3, "c2x": 0.6, "c2y": 15.9, "x": 8.2, "y": 8.3, "type": "c"}, {"c1x": 15.8, "c1y": 0.7, "c2x": 18.2, "c2y": -9.2, "x": 13.7, "y": -13.8, "type": "c"}, {"c1x": 9.1, "c1y": -18.4, "c2x": -0.8, "c2y": -15.9, "x": -8.4, "y": -8.3, "type": "c"}]}, {"type": "circle", "subtype": "selection", "lockScale": true, "lockRotate": true, "shader": {"color": {"a": 0.15, "r": 0, "b": 0, "g": 0}, "type": "rgba"}, "pos": {"y": -200, "x": -200, "s": 0.5, "o": 0}, "live": true, "ui": true}, {"type": "text", "subtype": "editable", "shader": {"type": "rgba", "color": {"r": 243, "g": 84, "b": 87, "a": 0.8}}, "h": 150, "align": "left", "wrap": "soft", "pos": {"y": -100, "x": 0, "s": 0.8, "o": 0}, "w": 400, "font": "NoteCondensed", "text": "GROUP TITLE"}], "id": "3d30e21a-8f13-4ab5-9a2f-99dbdffab16d"}, {"type": "group", "subtype": "lasso", "intangible": true, "lockRotate": true, "pos": {"x": 22.084261239901934, "y": -328.40720666570905, "o": 0, "s": 1}, "children": [{"type": "selection", "subtype": "editable", "lockRotate": true, "pos": {"y": 0, "x": 0, "s": 1, "o": 0}, "shader": [{"color": {"r": 0, "g": 0, "b": 0, "a": 0}, "type": "rgba"}, {"color": {"r": 73, "g": 102, "b": 189, "a": 0.8}, "type": "stroke", "w": 7.5}], "path": [{"x": -200, "y": 200, "type": "m"}, {"c1x": -240, "c1y": 160, "c2x": -240, "c2y": -160, "x": -200, "y": -200, "type": "c"}, {"c1x": -160, "c1y": -240, "c2x": 160, "c2y": -240, "x": 200, "y": -200, "type": "c"}, {"c1x": 240, "c1y": -160, "c2x": 240, "c2y": 160, "x": 200, "y": 200, "type": "c"}, {"c1x": 160, "c1y": 240, "c2x": -160, "c2y": 240, "x": -200, "y": 200, "type": "c"}, {"type": "z"}]}, {"lockRotate": true, "lockScale": true, "pos": {"y": -200, "x": -200, "s": 0.7, "o": 0}, "shader": {"color": {"a": 0.3, "r": 0, "b": 0, "g": 0}, "cap": "round", "type": "stroke", "w": 10}, "type": "path", "intangible": true, "ui": true, "path": [{"x": -15.9, "y": 4.8, "type": "m"}, {"c1x": -16.6, "c1y": 8.4, "c2x": -16, "c2y": 11.7, "x": -13.9, "y": 13.8, "type": "c"}, {"c1x": -9.3, "c1y": 18.3, "c2x": 0.6, "c2y": 15.9, "x": 8.2, "y": 8.3, "type": "c"}, {"c1x": 15.8, "c1y": 0.7, "c2x": 18.2, "c2y": -9.2, "x": 13.7, "y": -13.8, "type": "c"}, {"c1x": 9.1, "c1y": -18.4, "c2x": -0.8, "c2y": -15.9, "x": -8.4, "y": -8.3, "type": "c"}]}, {"type": "circle", "subtype": "selection", "lockScale": true, "lockRotate": true, "shader": {"color": {"a": 0.15, "r": 0, "b": 0, "g": 0}, "type": "rgba"}, "pos": {"y": -200, "x": -200, "s": 0.5, "o": 0}, "live": true, "ui": true}, {"type": "text", "subtype": "editable", "shader": {"type": "rgba", "color": {"r": 73, "g": 102, "b": 189, "a": 0.8}}, "h": 150, "align": "left", "wrap": "soft", "pos": {"y": -100, "x": 0, "s": 0.8, "o": 0}, "w": 400, "font": "NoteCondensed", "text": "GROUP TITLE"}], "id": "5d92e755-5961-40af-b42a-ae36a76645de"}], "bounds": {"x": -777.1922761921005, "y": -1086.2492624967826, "width": 1090.918559294575, "height": 1029.2205197662138}}, {"title": "Dots and Spots", "description": "", "helpUrl": "", "content": [{"type": "group", "subtype": "sticker", "stencil": "@ideaflip/dot", "pos": {"x": -700, "y": 400, "o": -0.1, "s": 0.35}, "color": {"r": 246, "g": 72, "b": 75, "a": 1.0}, "id": "68186ae1-b68e-4d63-b825-8e2974810a4d"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/dot", "pos": {"x": -650, "y": 400, "o": -0.1, "s": 0.35}, "color": {"r": 121, "g": 187, "b": 84, "a": 1.0}, "id": "d94c80aa-78dc-400b-8e31-9fb933a44107"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/dot", "pos": {"x": -600, "y": 400, "o": -0.1, "s": 0.35}, "color": {"r": 95, "g": 157, "b": 230, "a": 1.0}, "id": "dc334475-9626-40d8-9e79-9447c2be1a83"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/dot", "pos": {"x": -700, "y": 450, "o": -0.1, "s": 0.35}, "color": {"r": 250, "g": 253, "b": 140, "a": 1.0}, "id": "815d8132-51f2-4d47-83f9-858d399a98cd"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/dot", "pos": {"x": -650, "y": 450, "o": -0.1, "s": 0.35}, "color": {"r": 163, "g": 101, "b": 211, "a": 1.0}, "id": "681f78d3-55ce-4663-973b-660d6618c19c"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/dot", "pos": {"x": -600, "y": 450, "o": -0.1, "s": 0.35}, "color": {"r": 245, "g": 187, "b": 97, "a": 1.0}, "id": "5d5c0765-dd30-481c-9763-fff4cd5bebe2"}], "stencils": {"@ideaflip/dot": {"stencil": {"color": "children.1.shader.color"}, "children": [{"type": "shadow", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "shader": {"type": "rgba", "color": {"r": 0, "g": 0, "b": 0, "a": 1}}, "shape": "circle"}, {"type": "circle", "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "shader": {"type": "rgb", "color": {"r": 127, "g": 127, "b": 127}}}]}}, "bounds": {"x": -730, "y": 375, "width": 175, "height": 105}}, {"title": "Buttons and Badges", "description": "A selection of stickers for giving feedback on the board.", "helpUrl": "", "content": [{"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -250, "y": 550, "o": 0, "s": 0.2}, "color": {"r": 117, "g": 199, "b": 97, "a": 1.0}, "url": "/static/img/features/elements/badges/tick.png", "id": "312d7d49-40a7-46c4-b901-94bcd5c33837"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -150, "y": 550, "o": 0, "s": 0.2}, "color": {"r": 239, "g": 68, "b": 58, "a": 1.0}, "url": "/static/img/features/elements/badges/cross.png", "id": "d8bf942b-3442-4b20-91ec-34240f68d477"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -150, "y": 650, "o": 0, "s": 0.2}, "color": {"r": 219, "g": 66, "b": 94, "a": 1.0}, "url": "/static/img/features/elements/badges/thumbs-down.png", "id": "cc655af9-ccb2-4f17-8463-35d17844809d"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -250, "y": 650, "o": 0, "s": 0.2}, "color": {"r": 179, "g": 201, "b": 56, "a": 1.0}, "url": "/static/img/features/elements/badges/thumbs-up.png", "id": "167e7e64-1e73-424f-9154-d89c72440a92"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -250, "y": 750, "o": 0, "s": 0.2}, "color": {"r": 237, "g": 201, "b": 53, "a": 1.0}, "url": "/static/img/features/elements/badges/smiley.png", "id": "88efb350-103f-45e3-a2db-4c880c3a73de"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -250, "y": 850, "o": 0, "s": 0.2}, "color": {"r": 71, "g": 142, "b": 204, "a": 1.0}, "url": "/static/img/features/elements/badges/question.png", "id": "cf555bec-256c-4b4b-9212-bdcb1a2e0140"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -150, "y": 850, "o": 0, "s": 0.2}, "color": {"r": 232, "g": 146, "b": 35, "a": 1.0}, "url": "/static/img/features/elements/badges/exclame.png", "id": "95cd933c-98fb-44f7-9b01-af175310a4a1"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -150, "y": 750, "o": 0, "s": 0.2}, "color": {"r": 87, "g": 121, "b": 218, "a": 1.0}, "url": "/static/img/features/elements/badges/sad.png", "id": "8c7e7404-7739-4a69-8500-2e3d358b803a"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -250, "y": 950, "o": 0, "s": 0.2}, "color": {"r": 201, "g": 148, "b": 104, "a": 1.0}, "url": "/static/img/features/elements/badges/1star.png", "id": "e259c083-77b9-4c26-8b11-3b5984c2cce6"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -150, "y": 950, "o": 0, "s": 0.2}, "color": {"r": 182, "g": 182, "b": 182, "a": 1.0}, "url": "/static/img/features/elements/badges/2star.png", "id": "b0c292b3-b296-4354-883a-87272a67dd11"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -250, "y": 1050, "o": 0, "s": 0.2}, "color": {"r": 215, "g": 187, "b": 90, "a": 1.0}, "url": "/static/img/features/elements/badges/3star.png", "id": "d567906d-eec9-4367-9201-2fd63fe22762"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -150, "y": 1050, "o": 0, "s": 0.2}, "color": {"r": 253, "g": 83, "b": 130, "a": 1.0}, "url": "/static/img/features/elements/badges/heart.png", "id": "d890fb93-86ec-49dc-9ee8-0ab9b8e0918a"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -250, "y": 1150, "o": 0, "s": 0.2}, "color": {"r": 69, "g": 203, "b": 178, "a": 1.0}, "url": "/static/img/features/elements/badges/bolt.png", "id": "75b8cb95-9d63-49b3-974a-d272339b6455"}, {"type": "group", "subtype": "sticker", "stencil": "@ideaflip/sticker", "pos": {"x": -150, "y": 1150, "o": 0, "s": 0.2}, "color": {"r": 74, "g": 194, "b": 231, "a": 1.0}, "url": "/static/img/features/elements/badges/bulb.png", "id": "cdaa151a-6576-4932-b0d3-f9ee1d86981e"}], "stencils": {"@ideaflip/sticker": {"stencil": {"color": "children.2.shader.color", "url": "children.3.url"}, "children": [{"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "w": 472, "h": 472, "url": "/static/img/circle.png"}, {"type": "circle", "pos": {"x": 0, "y": 0, "o": 0, "s": 4}, "shader": {"type": "rgb", "color": {"r": 255, "g": 250, "b": 245}}}, {"type": "circle", "pos": {"x": 0, "y": 0, "o": 0, "s": 3.25}, "shader": {"type": "rgb", "color": {"r": 127, "g": 127, "b": 127}}}, {"type": "image", "intangible": true, "pos": {"x": 0, "y": 0, "o": 0, "s": 1}, "w": 400, "h": 400, "url": "/static/img/features/elements/badges/tick.png"}]}}, "bounds": {"x": -305, "y": 500, "width": 230, "height": 715}}]</script>
+
+
+
+  <script type="text/javascript" src="./Ideaflip — java script imp_files/jquery-3.5.1.min.js.download"></script>
+  <script type="text/javascript" src="./Ideaflip — java script imp_files/jquery-migrate-3.3.1.min.js.download"></script>
+
+
+
+
+  <link rel="stylesheet" href="./Ideaflip — java script imp_files/jquery-ui.min.css">
+  <script src="./Ideaflip — java script imp_files/jquery-ui.min.js.download"></script>
+
+
+
+
+<script src="./Ideaflip — java script imp_files/chunk-vendors.js.download"></script>
+<script src="./Ideaflip — java script imp_files/chunk-common.js.download" id="ideaflip-common" data-csrf="WVeswE5Yzp7xs77vHPilKUg8p2ibqOCT7VBXfV2jPHZ3JwTOqyBt5gC8PqihtYp4"></script>
+
+<script src="./Ideaflip — java script imp_files/client.js.download"></script>
+<script src="./Ideaflip — java script imp_files/client-main.min.js.download"></script>
+
+<script>
+  $(function() {
+    
+
+    function showMenu () {
+      vmRoot.$store.commit('SHOW_MENU')
+    }
+
+    function hideMenu () {
+      vmRoot.$store.commit('HIDE_MENU')
+    }
+
+    $('.js-menu-trigger').on('click touchstart', function(e){
+      if (vmRoot.$store.state.history.showing) {
+        window.location.href = '/b/'+window.ideaflip.board.id+'#menu';
+        return;
+      }
+      showMenu();
+      e.preventDefault();
+    });
+
+    $('.js-menu-screen').on('click touchstart', function(e){
+      hideMenu();
+      e.preventDefault();
+    });
+
+    if (window.location.hash == '#menu') {
+      showMenu();
+      window.location.hash = ''
+    }
+
+    $('.js-accordion-trigger').on('click', function(e) {
+      $(this).parent().find('.submenu').slideToggle('fast');  
+      $(this).parent().toggleClass('is-expanded');
+      e.preventDefault();
+    });
+
+    $('#history-quit').on('click', function(e) {
+      vmRoot.$store.dispatch('HIDE_HISTORY');
+      window.location.href = '/b/'+window.ideaflip.board.id;
+      return;
+    });
+
+    $(".copy_url").on('click', function(event) {
+      if (event.button != 2)
+      {
+        event.preventDefault();
+        $('.copy_url_help').slideDown();
+      }
+    });
+
+    $("#role" + $("#role").val()).show();
+    $("#role").on('change', function() {
+      $(".roles").hide();
+      $("#role" + $(this).val()).show();
+    });
+
+    $('#board-timer').on('click', function(event) {
+      vmRoot.$refs.timer.open()
+    });
+  });
+
+  // NB this function will be called by the 'InviteEmail' vue component when sending the e-mail invites!
+    function intercom_event(){
+      var metadata = {
+        board_id: '9ydb5emx52ea',
+        num_emails: $('.email_name').length,
+        role: $('#id_role option:selected').text().trim()
+      };
+      Intercom('trackEvent', 'invited-users-email', metadata);
+    }
+</script>
+
+
+
+
+		
+		
+		
+		<script src="./Ideaflip — java script imp_files/bundle.min.js.download" integrity="sha384-4+IdsjFHpxfo2PQYne6sV0ulAlOJbJHbeEy4vDPAt9kUmUb9t0W2HFp6I6rznkEP" crossorigin="anonymous"></script>
+		<script>
+			Sentry.init({
+				dsn: 'https://9f2ef693c9f44502a02b4122ca90ded4@o389588.ingest.sentry.io/5227935',
+				environment: 'ideaflip_live',
+				release: 'fcdea1a6cc4d662ee3efdd119c025a925339d0d5'
+			});
+			Sentry.setUser({
+				"id": "kebshi8qd4pd"
+			});
+		</script>
+		
+
+		<script>
+			window.intercomSettings = {
+				app_id: "mya4etk6",
+				widget: {
+					activator: "#Intercom"
+				},
+				
+custom_launcher_selector: "#Intercom",
+hide_default_launcher: true,
+
+				
+				
+				
+				name: "Amane Shiina",
+				email: "shiinaamane04@gmail.com",
+				user_id: "kebshi8qd4pd",
+				user_hash: "c1137aedd1f798e9ab15dd63ef37ddd84d656053a5ab8fa83c4e56d26a37fc93",
+				created_at: "1792492994",
+				unsubscribed_from_emails: false,
+				subscriber_status: null,
+				
+			};
+
+			(function(){var w=window;var ic=w.Intercom;if(typeof ic==="function"){ic('reattach_activator');ic('update',intercomSettings);}else{var d=document;var i=function(){i.c(arguments)};i.q=[];i.c=function(args){i.q.push(args)};w.Intercom=i;function l(){var s=d.createElement('script');s.type='text/javascript';s.async=true;s.src='https://widget.intercom.io/widget/mya4etk6';var x=d.getElementsByTagName('script')[0];x.parentNode.insertBefore(s,x);}if(w.attachEvent){w.attachEvent('onload',l);}else{w.addEventListener('load',l,false);}}})();
+
+
+			(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)})(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+			ga('create', 'UA-56064022-1', 'auto');
+			ga('send', 'pageview');
+			ga('set', '&uid', 'kebshi8qd4pd');  
+		</script>
+		
+	
+
+<input type="file" multiple="multiple" class="dz-hidden-input" tabindex="-1" style="visibility: hidden; position: absolute; top: 0px; left: 0px; height: 0px; width: 0px;"><iframe id="intercom-frame" style="position: absolute !important; opacity: 0 !important; width: 1px !important; height: 1px !important; top: 0 !important; left: 0 !important; border: none !important; display: block !important; z-index: -1 !important; pointer-events: none;" aria-hidden="true" tabindex="-1" title="Intercom" src="./Ideaflip — java script imp_files/saved_resource.html"></iframe><div class="intercom-lightweight-app"><style id="intercom-lightweight-app-style" type="text/css">
+  @keyframes intercom-lightweight-app-launcher {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes intercom-lightweight-app-gradient {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes intercom-lightweight-app-messenger {
+    0% {
+      opacity: 0;
+      transform: scale(0);
+    }
+    40% {
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .intercom-lightweight-app {
+    position: fixed;
+    z-index: 2147483001;
+    width: 0;
+    height: 0;
+    font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  }
+
+  .intercom-lightweight-app-gradient {
+    position: fixed;
+    z-index: 2147483002;
+    width: 500px;
+    height: 500px;
+    bottom: 0;
+    right: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at bottom right,
+      rgba(29, 39, 54, 0.16) 0%,
+      rgba(29, 39, 54, 0) 72%);
+    animation: intercom-lightweight-app-gradient 200ms ease-out;
+  }
+
+  .intercom-lightweight-app-launcher {
+    position: fixed;
+    z-index: 2147483003;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none;
+    bottom: 20px;
+    right: 20px;
+    max-width: 48px;
+    width: 48px;
+    max-height: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #333333;
+    cursor: pointer;
+    box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.06), 0 2px 32px 0 rgba(0, 0, 0, 0.16);
+    transition: transform 167ms cubic-bezier(0.33, 0.00, 0.00, 1.00);
+    box-sizing: content-box;
+  }
+
+
+  .intercom-lightweight-app-launcher:hover {
+    transition: transform 250ms cubic-bezier(0.33, 0.00, 0.00, 1.00);
+    transform: scale(1.1)
+  }
+
+  .intercom-lightweight-app-launcher:active {
+    transform: scale(0.85);
+    transition: transform 134ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+
+  .intercom-lightweight-app-launcher:focus {
+    outline: none;
+
+    
+  }
+
+  .intercom-lightweight-app-launcher-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 48px;
+    height: 48px;
+    transition: transform 100ms linear, opacity 80ms linear;
+  }
+
+  .intercom-lightweight-app-launcher-icon-open {
+    
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+      
+  }
+
+  .intercom-lightweight-app-launcher-icon-open svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .intercom-lightweight-app-launcher-icon-open svg path {
+    fill: rgb(255, 255, 255);
+  }
+
+  .intercom-lightweight-app-launcher-icon-self-serve {
+    
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+      
+  }
+
+  .intercom-lightweight-app-launcher-icon-self-serve svg {
+    height: 44px;
+  }
+
+  .intercom-lightweight-app-launcher-icon-self-serve svg path {
+    fill: rgb(255, 255, 255);
+  }
+
+  .intercom-lightweight-app-launcher-custom-icon-open {
+    max-height: 24px;
+    max-width: 24px;
+
+    
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+      
+  }
+
+  .intercom-lightweight-app-launcher-icon-minimize {
+    
+        opacity: 0;
+        transform: rotate(-60deg) scale(0);
+      
+  }
+
+  .intercom-lightweight-app-launcher-icon-minimize svg path {
+    fill: rgb(255, 255, 255);
+  }
+
+  /* Extended launcher styles */
+  .intercom-lightweight-app-launcher.intercom-launcher-extended {
+    width: calc(180px - 30px);
+    max-width: calc(180px - 30px);
+    height: calc(45px - 26px);
+    max-height: calc(45px - 26px);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 16px 12px 12px !important;
+    gap: 6px;
+    /* Use theme background instead of hardcoded gradient */
+    background: #333333;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0px -2px 50px rgba(0, 0, 0, 0.1);
+    
+  }
+
+  .intercom-lightweight-app-launcher.intercom-launcher-extended .intercom-lightweight-app-launcher-icon {
+    position: relative;
+    width: 24px;
+    height: 24px;
+  }
+
+  .intercom-lightweight-app-launcher-text {
+    /* Match text color with launcher icon */
+    color: rgb(255, 255, 255);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+    opacity: 1;
+    transition: opacity 80ms linear;
+  }
+
+  .intercom-lightweight-app-messenger {
+    position: fixed;
+    z-index: 2147483003;
+    overflow: hidden;
+    background-color: #ffffff;
+    animation: intercom-lightweight-app-messenger 250ms cubic-bezier(0, 1, 1, 1);
+    transform-origin: bottom right;
+
+    
+        width: 400px;
+        height: calc(100% - 40px);
+        max-height: 704px;
+        min-height: 250px;
+        right: 20px;
+        bottom: 20px;
+        box-shadow: 0 5px 40px rgba(0,0,0,0.16);
+      
+
+    border-radius: 24px;
+  }
+
+  .intercom-lightweight-app-messenger-header {
+    height: 64px;
+    border-bottom: none;
+    background: #ffffff;
+  }
+
+  .intercom-lightweight-app-messenger-footer{
+    position:absolute;
+    bottom:0;
+    width: 100%;
+    height: 80px;
+    background: #ffffff;
+    font-size: 14px;
+    line-height: 21px;
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    box-shadow: 0px 0px 25px rgba(0, 0, 0, 0.05);
+  }
+
+  @media print {
+    .intercom-lightweight-app {
+      display: none;
+    }
+  }
+</style></div></body></html>
