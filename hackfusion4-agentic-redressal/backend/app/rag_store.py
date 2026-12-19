@@ -1,14 +1,14 @@
 import math
 import re
 from collections import Counter
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 
 _DOCUMENTS: List[Dict[str, Any]] = []
 _IDF: Dict[str, float] = {}
 
 
 def _tokenize(text: str) -> List[str]:
-    return re.findall(r"\w+", text.lower())
+    return re.findall(r"\w+", (text or "").lower())
 
 
 def _rebuild_index() -> None:
@@ -26,53 +26,77 @@ def _rebuild_index() -> None:
     }
     for doc in _DOCUMENTS:
         tf = Counter(doc["_tokens"])
-        vec = {term: (count / len(doc["_tokens"])) * _IDF[term] for term, count in tf.items()}
+        token_len = len(doc["_tokens"]) or 1
+        vec = {term: (count / token_len) * _IDF[term] for term, count in tf.items()}
         norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
         doc["_vec"] = vec
         doc["_norm"] = norm
 
 
-def init_rag_store(seed_cases: List[Dict[str, Any]] = None) -> int:
-    """Initialize in-memory lightweight vector index (uses <5 MB RAM)."""
+def _make_doc(item: Dict[str, Any], idx: int) -> Dict[str, Any]:
+    text = (
+        f"{item.get('category_id', '')} {item.get('taluka', '')} "
+        f"{item.get('complaint_text', '')} {item.get('resolution_text', '')}"
+    )
+    tokens = _tokenize(text) or ["general"]
+    return {
+        "grievance_id": item.get("grievance_id", f"HIST-{idx+1:04d}"),
+        "category_id": item.get("category_id", "C001"),
+        "taluka": item.get("taluka", "Nanded"),
+        "complaint_text": item.get("complaint_text", ""),
+        "resolution_text": item.get("resolution_text", "Resolved via standard departmental SOP."),
+        "resolution_days": float(item.get("resolution_days", 3.0)),
+        "_tokens": tokens,
+    }
+
+
+def init_rag_store(seed_cases: List[Dict[str, Any]] | None = None) -> int:
+    """Initialize in-memory lightweight TF-IDF vector index (low RAM for Render)."""
     global _DOCUMENTS
     _DOCUMENTS = []
     if seed_cases:
         for idx, item in enumerate(seed_cases):
-            text = (
-                f"{item.get('category_id', '')} {item.get('taluka', '')} "
-                f"{item.get('complaint_text', '')} {item.get('resolution_text', '')}"
-            )
-            tokens = _tokenize(text) or ["general"]
-            _DOCUMENTS.append({
-                "grievance_id": item.get("grievance_id", f"HIST-{idx+1:04d}"),
-                "category_id": item.get("category_id", "CAT-01"),
-                "taluka": item.get("taluka", "Nanded"),
-                "complaint_text": item.get("complaint_text", ""),
-                "resolution_text": item.get("resolution_text", "Resolved via standard departmental SOP."),
-                "resolution_days": float(item.get("resolution_days", 3.0)),
-                "_tokens": tokens,
-            })
+            _DOCUMENTS.append(_make_doc(item, idx))
     _rebuild_index()
     return len(_DOCUMENTS)
 
 
 def add_case_to_store(case: Dict[str, Any]) -> None:
-    """Add a newly resolved grievance to the lightweight index."""
-    text = (
-        f"{case.get('category_id', '')} {case.get('taluka', '')} "
-        f"{case.get('complaint_text', '')} {case.get('resolution_text', '')}"
-    )
-    tokens = _tokenize(text) or ["general"]
-    _DOCUMENTS.append({
-        "grievance_id": case.get("grievance_id", f"HIST-{len(_DOCUMENTS)+1:04d}"),
-        "category_id": case.get("category_id", "CAT-01"),
-        "taluka": case.get("taluka", "Nanded"),
-        "complaint_text": case.get("complaint_text", ""),
-        "resolution_text": case.get("resolution_text", "Resolved via standard departmental SOP."),
-        "resolution_days": float(case.get("resolution_days", 3.0)),
-        "_tokens": tokens,
-    })
+    """Add or replace a resolved grievance in the in-memory TF-IDF index."""
+    g_id = case.get("grievance_id")
+    if g_id:
+        _DOCUMENTS[:] = [d for d in _DOCUMENTS if d["grievance_id"] != g_id]
+    _DOCUMENTS.append(_make_doc(case, len(_DOCUMENTS)))
     _rebuild_index()
+
+
+def persist_and_index_rag_case(db, case: Dict[str, Any]) -> bool:
+    """Persist a resolved grievance to PostgreSQL `rag_cases` and index it in memory."""
+    from app.database import RagCase
+
+    g_id = case.get("grievance_id")
+    if not g_id:
+        return False
+
+    existing = db.query(RagCase).filter(RagCase.grievance_id == g_id).first()
+    if existing:
+        existing.category_id = case.get("category_id", existing.category_id)
+        existing.taluka = case.get("taluka", existing.taluka)
+        existing.complaint_text = case.get("complaint_text", existing.complaint_text)
+        existing.resolution_text = case.get("resolution_text", existing.resolution_text)
+        existing.resolution_days = float(case.get("resolution_days", existing.resolution_days))
+    else:
+        db.add(RagCase(
+            grievance_id=g_id,
+            category_id=case.get("category_id", "C001"),
+            taluka=case.get("taluka", "Nanded"),
+            complaint_text=case.get("complaint_text", ""),
+            resolution_text=case.get("resolution_text", "Resolved via standard departmental SOP."),
+            resolution_days=float(case.get("resolution_days", 3.0)),
+        ))
+    db.commit()
+    add_case_to_store(case)
+    return True
 
 
 def retrieve_similar_cases(query_text: str, top_k: int = 3) -> List[Dict[str, Any]]:
@@ -110,15 +134,22 @@ def retrieve_similar_cases(query_text: str, top_k: int = 3) -> List[Dict[str, An
         })
     return results
 
+
 def index_historical_grievances(source=None) -> int:
-    """Compatibility wrapper for main.py startup (loads from DB if source is None)."""
+    """
+    Load historical resolved precedents from PostgreSQL `rag_cases` (preferred)
+    or from an explicit list/session for tests and compatibility.
+    """
     if source is None:
         try:
-            from app.database import SessionLocal, GrievanceTicket
+            from app.database import GrievanceTicket, RagCase, SessionLocal
             db = SessionLocal()
             try:
-                rows = db.query(GrievanceTicket).all()
-                return index_historical_grievances(rows)
+                rag_rows = db.query(RagCase).all()
+                if rag_rows:
+                    return index_historical_grievances(rag_rows)
+                ticket_rows = db.query(GrievanceTicket).all()
+                return index_historical_grievances(ticket_rows)
             finally:
                 db.close()
         except Exception:
@@ -132,7 +163,7 @@ def index_historical_grievances(source=None) -> int:
             else:
                 normalized.append({
                     "grievance_id": getattr(item, "grievance_id", ""),
-                    "category_id": getattr(item, "category_id", "CAT-01"),
+                    "category_id": getattr(item, "category_id", "C001"),
                     "taluka": getattr(item, "taluka", "Nanded"),
                     "complaint_text": getattr(item, "complaint_text", getattr(item, "raw_text", "")),
                     "resolution_text": getattr(item, "resolution_text", getattr(item, "resolution_notes", "Resolved via standard departmental SOP.")),
@@ -141,8 +172,8 @@ def index_historical_grievances(source=None) -> int:
         return init_rag_store(normalized)
 
     try:
-        from app.database import GrievanceTicket
-        rows = source.query(GrievanceTicket).all()
+        from app.database import RagCase
+        rows = source.query(RagCase).all()
         return index_historical_grievances(rows)
     except Exception:
         return init_rag_store([])

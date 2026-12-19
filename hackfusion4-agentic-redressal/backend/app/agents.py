@@ -74,8 +74,9 @@ try:
 except Exception:
     gemini_client = None
 
-from app.database import CategoryMaster, DepartmentDirectory, GrievanceTicket, AuditLog, WebhookLog
+from app.database import AuditLog, CategoryMaster, DepartmentDirectory, GrievanceTicket
 from app.rag_store import retrieve_similar_cases
+from app.webhooks import dispatch_webhook
 
 MODEL_NAME = "gemini-3.8-flash"
 
@@ -186,30 +187,42 @@ Return ONLY valid JSON with keys:
         except Exception as e:
             print(f"Gemini Intake fallback triggered: {e}")
 
-    # Deterministic keyword fallback if API key is not yet set or all models fail
+    # Deterministic keyword fallback aligned with grievance_category_master.csv IDs
+    available_ids = {c.category_id for c in categories}
+    def _pick_cat(preferred: str) -> str:
+        if preferred in available_ids:
+            return preferred
+        return categories[0].category_id if categories else preferred
+
     txt_lower = raw_text.lower()
-    cat_id = "CAT-01"
+    cat_id = _pick_cat("C004")
     urgency = "Medium"
-    if any(k in txt_lower for k in ["bribe", "harass", "misconduct", "लंच", "रिश्वत", "छळ"]):
-        cat_id, urgency = "CAT-06", "Critical"
-    elif any(k in txt_lower for k in ["outbreak", "vomit", "contaminat", "साथ", "दूषित"]):
-        cat_id, urgency = "CAT-07", "Critical"
-    elif any(k in txt_lower for k in ["pothole", "road", "खड्डे", "रस्ता", "गड्ढा"]):
-        cat_id, urgency = "CAT-03", "Medium"
-    elif any(k in txt_lower for k in ["garbage", "waste", "कचरा"]):
-        cat_id, urgency = "CAT-04", "Medium"
-    elif any(k in txt_lower for k in ["light", "electric", "दिवा", "बिजली"]):
-        cat_id, urgency = "CAT-05", "Medium"
+    if any(k in txt_lower for k in ["bribe", "harass", "misconduct", "threat", "safety", "लंच", "रिश्वत", "छळ"]):
+        cat_id, urgency = _pick_cat("C026"), "Critical"
+    elif any(k in txt_lower for k in ["outbreak", "vomit", "contaminat", "साथ", "दूषित", "water quality"]):
+        cat_id, urgency = _pick_cat("C005"), "Critical"
     elif any(k in txt_lower for k in ["leak", "pipe", "गळती"]):
-        cat_id, urgency = "CAT-02", "High"
+        cat_id, urgency = _pick_cat("C003"), "High"
+    elif any(k in txt_lower for k in ["water", "पानी", "पाणी", "tanker", "supply"]):
+        cat_id, urgency = _pick_cat("C004"), "High"
+    elif any(k in txt_lower for k in ["pothole", "road", "खड्डे", "रस्ता", "गड्ढा"]):
+        cat_id, urgency = _pick_cat("C001"), "Medium"
+    elif any(k in txt_lower for k in ["garbage", "waste", "कचरा", "litter"]):
+        cat_id, urgency = _pick_cat("C006"), "Medium"
+    elif any(k in txt_lower for k in ["drain", "flood", "नाली"]):
+        cat_id, urgency = _pick_cat("C008"), "High"
+    elif any(k in txt_lower for k in ["wire", "shock", "hazard"]):
+        cat_id, urgency = _pick_cat("C010"), "Critical"
+    elif any(k in txt_lower for k in ["light", "electric", "दिवा", "बिजली"]):
+        cat_id, urgency = _pick_cat("C009"), "Medium"
 
     result = {
         "detected_language": language_hint or "English",
         "transcribed_or_cleaned_text": raw_text,
         "category_id": cat_id,
-        "ai_summary": f"[AI-Generated Summary] Citizen reported issue regarding {cat_id}: {raw_text[:100]}",
+        "ai_summary": f"Citizen reported issue regarding {cat_id}: {raw_text[:120]}",
         "taluka": "Ardhapur" if "ardhapur" in txt_lower else "Nanded",
-        "locality": "Vishnupuri" if "vishnupuri" in txt_lower else "Main Ward",
+        "locality": "Vishnupuri" if "vishnupuri" in txt_lower else ("Shivaji Nagar" if "shivaji nagar" in txt_lower else "Main Ward"),
         "urgency": urgency,
         "sentiment": "Distressed" if urgency == "Critical" else "Frustrated",
         "affected_population_estimate": "Ward/Mass" if urgency in ("High", "Critical") else "Neighborhood",
@@ -371,10 +384,25 @@ def run_policy_and_predictive_gate(
             f"and verified historical resolution precedent available."
         )
 
+    if priority_score >= 85 or category.sensitive:
+        priority = "CRITICAL"
+    elif priority_score >= 65 or urgency == "High":
+        priority = "HIGH"
+    elif priority_score >= 40:
+        priority = "MEDIUM"
+    else:
+        priority = "LOW"
+
+    estimated_sla_hours = max(6, int(category.sla_days or 3) * 24)
+    if priority == "CRITICAL":
+        estimated_sla_hours = min(estimated_sla_hours, 24)
+
     result = {
         "status": status,
         "policy_gate_reason": gate_reason,
         "priority_score": priority_score,
+        "priority": priority,
+        "estimated_sla_hours": estimated_sla_hours,
         "sla_breach_risk": sla_breach_risk,
         "sla_risk_reason": " ".join(sla_reasons) if sla_reasons else "Within normal SLA operating parameters."
     }
@@ -391,8 +419,8 @@ def run_policy_and_predictive_gate(
 
 
 @observe(name="05_Autonomous_Action_Dispatcher")
-def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[DepartmentDirectory]):
-    """Capability 06: Trigger mock webhooks and simulated Email/WhatsApp notifications."""
+def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[DepartmentDirectory], event_type: Optional[str] = None, send_http: bool = True):
+    """Capability 06: Fire signed outbound HTTP webhooks and record notification audit logs."""
     _langfuse_update_span(
         input={
             "grievance_id": ticket.grievance_id,
@@ -408,30 +436,42 @@ def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[D
             "capability": "Real-World Action Dispatcher",
         },
     )
-    webhook_url = dept.mock_webhook_url if dept and dept.mock_webhook_url else os.getenv("DEFAULT_MOCK_WEBHOOK_URL")
-    email = dept.contact_email if dept else "dispatch@mockgov.in"
+    webhook_url = (
+        dept.mock_webhook_url
+        if dept and dept.mock_webhook_url and dept.mock_webhook_url.startswith(("http://", "https://"))
+        else os.getenv("DEFAULT_MOCK_WEBHOOK_URL", "http://127.0.0.1:8000/api/webhooks/mock-receiver")
+    )
+    email = dept.contact_email if dept else "demo-dispatch@example.invalid"
     whatsapp = dept.whatsapp_channel if dept else "+919000000000"
+    resolved_event = event_type or ("SLA_ESCALATION_ALERT" if ticket.sla_breach_risk else f"TICKET_{ticket.status}")
 
-    # 1. Department Work-Order / Escalation Webhook
-    db.add(WebhookLog(
+    # 1. Signed Outbound HTTP Department Work-Order / Escalation Webhook
+    dispatch_webhook(
+        db=db,
         grievance_id=ticket.grievance_id,
-        event_type="SLA_ESCALATION_ALERT" if ticket.sla_breach_risk else f"TICKET_{ticket.status}",
+        event_type=resolved_event,
         target_url=webhook_url,
         channel="WEBHOOK",
         payload={
+            "event": resolved_event,
             "grievance_id": ticket.grievance_id,
             "incident_cluster_id": ticket.incident_cluster_id,
             "category_id": ticket.category_id,
             "department_id": ticket.department_id,
+            "department": ticket.department or ticket.department_id,
+            "taluka": ticket.taluka,
+            "priority": ticket.priority,
             "status": ticket.status,
             "priority_score": ticket.priority_score,
-            "sla_breach_risk": ticket.sla_breach_risk
+            "sla_breach_risk": ticket.sla_breach_risk,
+            "sla_deadline": ticket.sla_deadline.isoformat() if ticket.sla_deadline else None,
         },
-        status_code=200
-    ))
+        send_http=send_http,
+    )
 
     # 2. Citizen & Supervisor Simulated Notification (Email / WhatsApp)
-    db.add(WebhookLog(
+    dispatch_webhook(
+        db=db,
         grievance_id=ticket.grievance_id,
         event_type="CITIZEN_STATUS_NOTIFICATION",
         target_url=whatsapp,
@@ -441,14 +481,14 @@ def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[D
             "dept_cc": email,
             "message": f"Grievance {ticket.grievance_id} status is now {ticket.status}. Cluster: {ticket.incident_cluster_id}."
         },
-        status_code=200
-    ))
-    db.commit()
+        send_http=False,
+    )
     _langfuse_update_span(
         output={
             "webhooks_dispatched": 2,
             "channels": ["WEBHOOK", "WHATSAPP"],
             "target_url": webhook_url,
+            "event_type": resolved_event,
         },
         metadata={
             "webhooks_dispatched": 2,

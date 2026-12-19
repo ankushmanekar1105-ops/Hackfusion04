@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: hackfusion4-grievance-api
+    runtime: python
+    plan: free
+    rootDir: hackfusion4-agentic-redressal/backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false # Set to your Neon or Supabase PostgreSQL connection string
+      - key: DATA_DIR
+        value: ../data
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: JWT_EXPIRE_MINUTES
+        value: "1440"
+      - key: AUTH_PEPPER
+        generateValue: true
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: DEFAULT_MOCK_WEBHOOK_URL
+        sync: false # Optional: https://<your-service>.onrender.com/api/webhooks/mock-receiver
+      - key: WEBHOOK_TIMEOUT_SECONDS
+        value: "5.0"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: LANGFUSE_HOST
+        value: https://cloud.langfuse.com
