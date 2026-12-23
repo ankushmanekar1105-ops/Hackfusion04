@@ -58,7 +58,9 @@ def _langfuse_flush():
 # Optional Google GenAI integration with fast failover timeout
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 try:
+    # pyrefly: ignore[missing-import]
     from google import genai
+    # pyrefly: ignore[missing-import]
     from google.genai import types
     gemini_client = (
         genai.Client(
