@@ -1,5 +1,8 @@
+import csv
 import math
+import os
 import re
+from datetime import datetime, timezone
 from collections import Counter
 from typing import List, Dict, Any
 
@@ -57,7 +60,10 @@ def init_rag_store(seed_cases: List[Dict[str, Any]] = None) -> int:
 
 
 def add_case_to_store(case: Dict[str, Any]) -> None:
-    """Add a newly resolved grievance to the lightweight index."""
+    """Add a newly resolved grievance to the lightweight index (replaces any entry with the same id)."""
+    gid = case.get("grievance_id")
+    if gid:
+        _DOCUMENTS[:] = [d for d in _DOCUMENTS if d["grievance_id"] != gid]
     text = (
         f"{case.get('category_id', '')} {case.get('taluka', '')} "
         f"{case.get('complaint_text', '')} {case.get('resolution_text', '')}"
@@ -110,14 +116,76 @@ def retrieve_similar_cases(query_text: str, top_k: int = 3) -> List[Dict[str, An
         })
     return results
 
+_TEXT_KEYS = ("resolution_text", "resolution_notes", "resolution_summary", "resolution", "action_taken")
+_DAYS_KEYS = ("resolution_days", "resolution_time_days", "days_to_resolve", "resolution_duration_days", "resolution_time")
+
+
+def _first(row: Dict[str, Any], keys, default=""):
+    for k in keys:
+        v = row.get(k)
+        if v not in (None, ""):
+            return v
+    return default
+
+
+def _parse_date(value):
+    value = str(value or "").strip()
+    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(value, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _history_csv_path() -> str:
+    base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    return os.path.join(base_dir, "data", "mock_grievance_history.csv")
+
+
+def load_history_csv(path: str = None) -> List[Dict[str, Any]]:
+    """Load RESOLVED historical cases (with their resolution text and days) from mock_grievance_history.csv."""
+    path = path or _history_csv_path()
+    if not os.path.exists(path):
+        return []
+    cases: List[Dict[str, Any]] = []
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            status = str(row.get("status", "")).strip()
+            actor = str(row.get("resolution_actor", "")).strip()
+            if status in ("In Progress", "Submitted") or actor == "NOT_RESOLVED":
+                continue  # unresolved cases carry no precedent
+            m = re.search(r"\d+(?:\.\d+)?", str(_first(row, _DAYS_KEYS, "")))
+            if m:
+                days = float(m.group())
+            else:
+                # The dataset has no days column: derive it from submission_date -> resolution_date.
+                d0, d1 = _parse_date(row.get("submission_date")), _parse_date(row.get("resolution_date"))
+                days = float(max((d1 - d0).days, 0.5)) if d0 and d1 else 3.0
+            cases.append({
+                "grievance_id": row.get("grievance_id") or f"HIST-{len(cases)+1:04d}",
+                "category_id": row.get("category_id") or "CAT-01",
+                "taluka": row.get("broad_location_taluka") or row.get("taluka") or "Nanded",
+                "complaint_text": row.get("complaint_text", ""),
+                "resolution_text": _first(row, _TEXT_KEYS, "Resolved via standard departmental SOP."),
+                "resolution_days": days,
+            })
+    return cases
+
+
 def index_historical_grievances(source=None) -> int:
-    """Compatibility wrapper for main.py startup (loads from DB if source is None)."""
+    """Startup indexer. source=None loads the 800-case history CSV (falls back to resolved DB tickets)."""
     if source is None:
+        cases = load_history_csv()
+        if cases:
+            return init_rag_store(cases)
         try:
             from app.database import SessionLocal, GrievanceTicket
             db = SessionLocal()
             try:
-                rows = db.query(GrievanceTicket).all()
+                rows = db.query(GrievanceTicket).filter(
+                    GrievanceTicket.status.in_(["CLOSED", "AUTO_RESOLVED"])
+                ).all()
                 return index_historical_grievances(rows)
             finally:
                 db.close()
@@ -146,3 +214,27 @@ def index_historical_grievances(source=None) -> int:
         return index_historical_grievances(rows)
     except Exception:
         return init_rag_store([])
+
+
+def index_resolved_ticket(ticket, resolution_text: str) -> bool:
+    """Add an officer-resolved SQLAlchemy ticket to the RAG store. Returns True if indexed (API field `rag_indexed`).
+
+    Call this from any endpoint that marks a ticket RESOLVED/CLOSED, e.g. `rag_indexed = index_resolved_ticket(ticket, notes)`.
+    """
+    try:
+        created = getattr(ticket, "created_at", None)
+        created = created.replace(tzinfo=None) if created else None  # DB stores UTC
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        days = round(max((now - created).total_seconds() / 86400, 0.1), 1) if created else 3.0
+        add_case_to_store({
+            "grievance_id": ticket.grievance_id,
+            "category_id": ticket.category_id,
+            "taluka": ticket.taluka,
+            "complaint_text": ticket.masked_text,  # masked text only, never raw
+            "resolution_text": resolution_text,
+            "resolution_days": days,
+        })
+        return True
+    except Exception as e:
+        print(f"[RAG] could not index resolved ticket: {e}")
+        return False

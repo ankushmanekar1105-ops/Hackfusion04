@@ -27,10 +27,11 @@ from app.database import (
     init_db_and_load_csvs, get_db, CategoryMaster, DepartmentDirectory,
     GrievanceTicket, AuditLog, WebhookLog
 )
-from app.rag_store import index_historical_grievances
+from app.rag_store import index_historical_grievances, index_resolved_ticket
 from app.agents import (
     run_intake_agent, run_rag_agent, run_duplicate_clustering_agent,
-    run_policy_and_predictive_gate, run_action_dispatcher, mask_pii, log_ai_action
+    run_policy_and_predictive_gate, run_action_dispatcher, mask_pii, log_ai_action,
+    run_draft_pipeline
 )
 
 app = FastAPI(title="HackFusion 4 - Agentic Grievance Redressal API", version="1.3.0")
@@ -146,7 +147,7 @@ def startup_event():
     _get_auth_csv_path()
     init_db_and_load_csvs()
     indexed = index_historical_grievances()
-    print(f"Startup complete. Indexed {indexed} historical grievances in ChromaDB.")
+    print(f"Startup complete. Indexed {indexed} historical grievances in the in-memory TF-IDF RAG store.")
 
     # Initialize Langfuse client for observability
     if LANGFUSE_AVAILABLE:
@@ -203,6 +204,13 @@ class ConfirmTicketRequest(BaseModel):
 
 class DisputeRequest(BaseModel):
     reason: str
+
+class DraftRequest(BaseModel):
+    raw_text: Optional[str] = None
+    text: Optional[str] = None          # alias accepted for convenience
+    language: Optional[str] = None      # contract field: "en" | "mr" | "hi"
+    language_hint: Optional[str] = None # legacy name used by /api/intake/draft
+    taluka: Optional[str] = None
 
 def get_current_user(authorization: Optional[str] = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
@@ -335,6 +343,16 @@ async def create_intake_draft(
     draft = run_intake_agent(raw_text, language_hint, categories, audio_bytes, audio_mime)
     return {"draft": draft, "requires_citizen_confirmation": True}
 
+@app.post("/api/grievances/draft")
+def draft_grievance(req: DraftRequest, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    """Read-only AI preview (masked text, category, priority, SLA, duplicates, similar cases). Persists nothing."""
+    text = (req.raw_text or req.text or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Complaint text is required.")
+    lang = req.language or req.language_hint or "English"
+    lang = {"en": "English", "mr": "Marathi", "hi": "Hindi"}.get(str(lang).strip().lower(), lang)
+    return run_draft_pipeline(db, text, lang, taluka_hint=req.taluka)
+
 @app.post("/api/grievances/confirm")
 def confirm_and_process_grievance(req: ConfirmTicketRequest, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     category = db.query(CategoryMaster).filter(CategoryMaster.category_id == req.category_id).first()
@@ -348,9 +366,9 @@ def confirm_and_process_grievance(req: ConfirmTicketRequest, db: Session = Depen
     is_hidden = category.identity_hiding or category.sensitive
     stored_citizen_name = "PROTECTED_IDENTITY" if is_hidden else citizen_display_name
     stored_owner_ref = f"HIDDEN:{citizen_mobile}" if is_hidden else citizen_mobile
-    masked_text = mask_pii(req.raw_text) if is_hidden else req.raw_text
+    masked_text = mask_pii(req.raw_text)  # always masked; raw_text is only kept verbatim for non-hidden tickets
 
-    rag_result = run_rag_agent(masked_text)
+    rag_result = run_rag_agent(f"{masked_text} {mask_pii(req.ai_summary)}")
     cluster_id = run_duplicate_clustering_agent(db, category.category_id, req.taluka, masked_text)
     existing_cluster_count = db.query(GrievanceTicket).filter(GrievanceTicket.incident_cluster_id == cluster_id).count()
 
@@ -426,6 +444,7 @@ def confirm_and_process_grievance(req: ConfirmTicketRequest, db: Session = Depen
     run_action_dispatcher(db, ticket, dept)
     log_ai_action(db, grievance_id, "ACTION_DISPATCHED", req.confidence, f"Dispatched webhook & notification to {category.department_id} ({dept.department_name if dept else 'Default Dept'}).")
 
+    db.refresh(ticket)  # log_ai_action commits and expires the ticket; reload so the response isn't empty
     return ticket
 
 @app.get("/api/grievances")
@@ -474,6 +493,7 @@ def dispute_resolution(grievance_id: str, req: DisputeRequest, db: Session = Dep
         f"Citizen disputed resolution: '{req.reason}'. Ticket automatically reopened and locked for HUMAN_REVIEW.",
         actor="CITIZEN_PORTAL"
     )
+    db.refresh(ticket)
     return {"message": "Grievance reopened and routed to human officer.", "ticket": ticket}
 
 @app.post("/api/grievances/{grievance_id}/resolve-human")
@@ -490,6 +510,11 @@ def human_resolve_ticket(
     ticket.updated_at = datetime.now(timezone.utc)
     db.commit()
     log_ai_action(db, grievance_id, "HUMAN_OFFICER_RESOLUTION", 1.0, f"[{officer['name']}] {resolution_note}", actor="HUMAN_OFFICER")
+
+    # Feed the resolved case back into the RAG store so future similar complaints see it.
+    index_resolved_ticket(ticket, resolution_note)
+
+    db.refresh(ticket)
     return {"message": "Ticket closed by human officer.", "ticket": ticket}
 
 @app.get("/api/webhooks/logs")
