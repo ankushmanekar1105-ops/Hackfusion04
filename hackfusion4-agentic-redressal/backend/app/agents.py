@@ -6,6 +6,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from dotenv import load_dotenv
 
 # Load .env BEFORE importing langfuse so OpenTelemetry exporter picks up keys immediately
@@ -30,6 +31,17 @@ except Exception:
         return decorator
 
 
+def _scrub(obj):
+    """Recursively mask PII in anything headed to Langfuse (project traces are public)."""
+    if isinstance(obj, str):
+        return mask_pii(obj)
+    if isinstance(obj, dict):
+        return {k: _scrub(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_scrub(v) for v in obj]
+    return obj
+
+
 def _langfuse_update_span(input=None, output=None, metadata=None):
     """Safely update the current Langfuse OpenTelemetry span with input/output/metadata."""
     if not _LANGFUSE_ENABLED or _get_langfuse_client is None:
@@ -37,9 +49,9 @@ def _langfuse_update_span(input=None, output=None, metadata=None):
     try:
         lf = _get_langfuse_client()
         lf.update_current_span(
-            input=input,
-            output=output,
-            metadata=metadata,
+            input=_scrub(input),
+            output=_scrub(output),
+            metadata=_scrub(metadata),
         )
     except Exception:
         pass
@@ -85,9 +97,13 @@ MODEL_NAME = "gemini-3.8-flash"
 
 def mask_pii(text: str) -> str:
     """Deterministic PII redaction for Identity-Hiding cases."""
-    text = re.sub(r'\b\d{10}\b', '[PHONE_REDACTED]', text)
+    if not text:
+        return text
+    # Order matters: emails first, then +91/spaced mobiles, then Aadhaar, then any bare 10-digit number.
     text = re.sub(r'[\w\.-]+@[\w\.-]+\.\w+', '[EMAIL_REDACTED]', text)
-    text = re.sub(r'\b\d{4}\s?\d{4}\s?\d{4}\b', '[AADHAAR_REDACTED]', text)
+    text = re.sub(r'(?<!\d)(?:\+91[\s-]?|91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)', '[PHONE_REDACTED]', text)
+    text = re.sub(r'(?<!\d)\d{4}[\s-]?\d{4}[\s-]?\d{4}(?!\d)', '[AADHAAR_REDACTED]', text)
+    text = re.sub(r'(?<!\d)\d{10}(?!\d)', '[PHONE_REDACTED]', text)
     return text
 
 
@@ -106,7 +122,7 @@ def log_ai_action(db: Session, grievance_id: str, action_type: str, confidence: 
     return entry
 
 
-@observe(name="01_Conversational_Intake_Agent")
+@observe(name="01_Conversational_Intake_Agent", capture_input=False, capture_output=False)
 def run_intake_agent(raw_text: str, language_hint: str, categories: List[CategoryMaster], audio_bytes: Optional[bytes] = None, audio_mime: str = "audio/webm") -> Dict[str, Any]:
     """Capability 01: Multilingual (Marathi, Hindi, English) & Multimodal Intake Extraction."""
     _langfuse_update_span(
@@ -197,39 +213,82 @@ Return ONLY valid JSON with keys:
         return categories[0].category_id if categories else preferred
 
     txt_lower = raw_text.lower()
-    cat_id = _pick_cat("C004")
-    urgency = "Medium"
-    if any(k in txt_lower for k in ["bribe", "harass", "misconduct", "threat", "safety", "लंच", "रिश्वत", "छळ"]):
-        cat_id, urgency = _pick_cat("C026"), "Critical"
-    elif any(k in txt_lower for k in ["outbreak", "vomit", "contaminat", "साथ", "दूषित", "water quality"]):
-        cat_id, urgency = _pick_cat("C005"), "Critical"
-    elif any(k in txt_lower for k in ["leak", "pipe", "गळती"]):
-        cat_id, urgency = _pick_cat("C003"), "High"
-    elif any(k in txt_lower for k in ["water", "पानी", "पाणी", "tanker", "supply"]):
-        cat_id, urgency = _pick_cat("C004"), "High"
-    elif any(k in txt_lower for k in ["pothole", "road", "खड्डे", "रस्ता", "गड्ढा"]):
-        cat_id, urgency = _pick_cat("C001"), "Medium"
-    elif any(k in txt_lower for k in ["garbage", "waste", "कचरा", "litter"]):
-        cat_id, urgency = _pick_cat("C006"), "Medium"
-    elif any(k in txt_lower for k in ["drain", "flood", "नाली"]):
-        cat_id, urgency = _pick_cat("C008"), "High"
-    elif any(k in txt_lower for k in ["wire", "shock", "hazard"]):
-        cat_id, urgency = _pick_cat("C010"), "Critical"
-    elif any(k in txt_lower for k in ["light", "electric", "दिवा", "बिजली"]):
-        cat_id, urgency = _pick_cat("C009"), "Medium"
+    # Heuristic fallback only. Each rule names a subcategory (text from the category master); the real
+    # category_id and the sensitive / identity_hiding flags are always looked up from the master itself.
+    # (patterns, subcategory text, urgency). Sensitive rules come first and win outright.
+    fallback_rules = [
+        ([r"\bbribe", r"\bextort", r"\bthreat", r"\bintimidat", r"\bweapon", "रिश्वत", "लाच", "धमकी"],
+         "Threat / immediate public safety", "Critical"),
+        ([r"\bharass", r"\beve.?teas", r"\bstalk", "छेड", "छळ", "उत्पीड़न"], "Women safety", "Critical"),
+        ([r"\bchild (abuse|labou?r|marriage|protection)", "बालक", "बालकांचे"], "Child safety", "Critical"),
+        ([r"\bexposed wire", r"\blive wire", r"\belectric shock", r"\bshort circuit", "उघडी तार", "खुली तार", "करंट"],
+         "Exposed wire", "Critical"),
+        ([r"\boutbreak", r"\bvomit", r"\bcholera", r"\bdiarrh", "उद्रेक", "उलट्या"], "Unsafe public sanitation", "Critical"),
+        ([r"\bflood", r"\bstorm", "वादळ"], "Localised flooding", "Critical"),
+        ([r"\bdrain", r"\bsewer", r"\bsewage", r"\bwaterlog", "गटार", "नाला", "नाली"], "Blocked drainage", "High"),
+        ([r"\bquality", r"\bdirty water", r"\bcontaminat", r"\bmuddy", r"\bsmell", "दूषित", "गढूळ", "गंदा पानी"],
+         "Water quality", "High"),
+        ([r"\bleak", r"\bburst", r"\bpipe", "गळती", "लीक", "फुटली"], "Pipeline leakage", "High"),
+        ([r"\bwater\b", r"\btap\b", r"\btanker", "पाणी", "पानी", "नळ"], "Irregular water supply", "High"),
+        ([r"\bpothole", r"\bpot hole", r"\bdamaged road", r"\broad\b", "खड्डे", "खड्डा", "गड्ढा", "गड्ढे"], "Potholes", "Medium"),
+        ([r"\bfootpath", r"\bsidewalk", "फुटपाथ"], "Footpath", "Medium"),
+        ([r"\bgarbage", r"\bwaste\b", r"\btrash", r"\bdustbin", r"\bnot collected", "कचरा"], "Missed waste collection", "Medium"),
+        ([r"\bdumping", r"\blitter"], "Open dumping", "Medium"),
+        ([r"\bstreet ?light", r"\bstreet lamp", r"\blamp", "पथदिवे", "दिवा", "दिवे", "स्ट्रीट लाइट", "बत्ती"], "Streetlight", "Medium"),
+        ([r"\bbus stop", r"\bbus shelter", r"\bbus\b", r"\btransport", "बस स्थानक", "बस स्टॉप"], "Bus stop", "Medium"),
+        ([r"\bschool", "शाळा", "स्कूल", "विद्यालय"], "school infrastructure", "Medium"),
+        ([r"\bration", "रेशन", "राशन"], "Ration shop", "Medium"),
+        ([r"\bveterinar", r"\bcattle", r"\blivestock", "पशुवैद्य", "जनावर"], "Veterinary", "Medium"),
+        ([r"\birrigation", r"\bcanal", "सिंचन", "कालवा", "नहर"], "Irrigation", "High"),
+        ([r"\bland record", r"\b7/12", r"\bmutation", "सातबारा", "फेरफार"], "Land record", "Medium"),
+        ([r"\bcertificate", r"\bdomicile", "दाखला", "प्रमाणपत्र"], "certificate", "Medium"),
+        ([r"\bscheme", r"\bpension", r"\bsubsid", "योजना", "पेन्शन"], "Welfare scheme", "Medium"),
+        ([r"\bpanchayat", "ग्रामपंचायत", "ग्राम पंचायत"], "Gram panchayat", "Medium"),
+        ([r"\bhospital", r"\bhealth cent", r"\bphc\b", "रुग्णालय", "आरोग्य केंद्र", "अस्पताल"], "health centre facility", "Medium"),
+        ([r"\bpark\b", r"\bgarden", "उद्यान", "बगीचा"], "park", "Low"),
+    ]
+
+    def _find_category(sub_text: str):
+        return next((c for c in categories if sub_text.lower() in (c.subcategory_name or "").lower()), None)
+
+    matched_cat, best_hits, urgency = None, 0, "Medium"
+    for patterns, sub_text, rule_urgency in fallback_rules:
+        hits = sum(1 for pat in patterns if re.search(pat, txt_lower))
+        if not hits:
+            continue
+        cat = _find_category(sub_text)
+        if cat is None:
+            continue
+        if cat.sensitive or cat.identity_hiding:  # sensitive categories win outright (policy-safe)
+            matched_cat, best_hits, urgency = cat, hits, rule_urgency
+            break
+        if hits > best_hits:
+            matched_cat, best_hits, urgency = cat, hits, rule_urgency
+
+    if matched_cat is None:
+        # Nothing recognised: pick the generic category and drop confidence so the policy gate sends it to a human.
+        matched_cat = _find_category("wrong department") or (categories[0] if categories else None)
+        urgency = "Medium"
+    cat_id = matched_cat.category_id if matched_cat else ""
+    sub_label = (matched_cat.subcategory_name if matched_cat else "") or "Civic issue"
+    fallback_confidence = 0.92 if best_hits else 0.40
+
+    talukas = ["Ardhapur", "Bhokar", "Biloli", "Degloor", "Dharmabad", "Hadgaon", "Himayatnagar", "Kandhar",
+               "Kinwat", "Loha", "Mahur", "Mudkhed", "Mukhed", "Naigaon", "Umri", "Nanded"]
+    detected_taluka = next((t for t in talukas if t.lower() in txt_lower), "Nanded")
 
     result = {
         "detected_language": language_hint or "English",
         "transcribed_or_cleaned_text": raw_text,
         "category_id": cat_id,
-        "ai_summary": f"Citizen reported issue regarding {cat_id}: {raw_text[:120]}",
-        "taluka": "Ardhapur" if "ardhapur" in txt_lower else "Nanded",
-        "locality": "Vishnupuri" if "vishnupuri" in txt_lower else ("Shivaji Nagar" if "shivaji nagar" in txt_lower else "Main Ward"),
+        "ai_summary": f"[AI-Generated Summary] {sub_label}: {raw_text[:100]}",
+        "taluka": detected_taluka,
+        "locality": "Vishnupuri" if "vishnupuri" in txt_lower else "Main Ward",
         "urgency": urgency,
         "sentiment": "Distressed" if urgency == "Critical" else "Frustrated",
         "affected_population_estimate": "Ward/Mass" if urgency in ("High", "Critical") else "Neighborhood",
         "missing_details": ["Exact street landmark"] if len(raw_text) < 25 else [],
-        "confidence": 0.92,
+        "confidence": fallback_confidence,
     }
     _langfuse_update_span(
         output=result,
@@ -244,7 +303,7 @@ Return ONLY valid JSON with keys:
     return result
 
 
-@observe(name="02_Case_Memory_RAG_Agent")
+@observe(name="02_Case_Memory_RAG_Agent", capture_input=False, capture_output=False)
 def run_rag_agent(complaint_text: str) -> Dict[str, Any]:
     """Capability 03: Retrieve top-k similar past cases as supporting evidence."""
     _langfuse_update_span(
@@ -283,9 +342,39 @@ def run_rag_agent(complaint_text: str) -> Dict[str, Any]:
     return result
 
 
-@observe(name="03_Duplicate_Clustering_Agent")
+DUPLICATE_WINDOW_HOURS = 72
+
+
+def _utcnow_naive() -> datetime:
+    """Naive UTC 'now'. SQLite returns naive datetimes (stored as UTC), so compare naive to naive."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def find_duplicate_cluster(db: Session, category_id: str, taluka: str):
+    """Read-only lookup. Returns (existing_cluster_id | None, count of tickets with same category + taluka in the 72h window).
+
+    No status filter on purpose: a repeat report after an auto-resolve is evidence the fix failed."""
+    if not category_id or not taluka:
+        return None, 0
+    window_start = _utcnow_naive() - timedelta(hours=DUPLICATE_WINDOW_HOURS)
+    rows = (
+        db.query(GrievanceTicket)
+        .filter(
+            GrievanceTicket.category_id == category_id,
+            func.lower(GrievanceTicket.taluka) == taluka.strip().lower(),
+            GrievanceTicket.created_at >= window_start,
+        )
+        .order_by(GrievanceTicket.created_at.asc())
+        .all()
+    )
+    cluster_id = next((r.incident_cluster_id for r in rows if r.incident_cluster_id), None)
+    return cluster_id, len(rows)
+
+
+@observe(name="03_Duplicate_Clustering_Agent", capture_input=False, capture_output=False)
 def run_duplicate_clustering_agent(db: Session, category_id: str, taluka: str, complaint_text: str) -> str:
     """Capability 04: Group related complaints into a parent incident without silently dropping citizen tickets."""
+    taluka = (taluka or "Nanded").strip()
     _langfuse_update_span(
         input={
             "category_id": category_id,
@@ -297,24 +386,13 @@ def run_duplicate_clustering_agent(db: Session, category_id: str, taluka: str, c
             "capability": "Duplicate Detection & Clustering",
         },
     )
-    window_start = datetime.now(timezone.utc) - timedelta(hours=72)
-    existing = db.query(GrievanceTicket).filter(
-        GrievanceTicket.category_id == category_id,
-        GrievanceTicket.taluka == taluka,
-        GrievanceTicket.status.in_(["OPEN", "HUMAN_REVIEW", "ESCALATED"]),
-        GrievanceTicket.created_at >= window_start,
-    ).first()
-    if existing and existing.incident_cluster_id:
-        cluster_id = existing.incident_cluster_id
-        _langfuse_update_span(
-            output={"cluster_id": cluster_id, "reused_existing": True},
-            metadata={"cluster_id": cluster_id, "reused_existing": True},
-        )
-        return cluster_id
-    cluster_id = f"INC-{taluka[:3].upper()}-{uuid.uuid4().hex[:6].upper()}"
+    cluster_id, related = find_duplicate_cluster(db, category_id, taluka)
+    reused = cluster_id is not None
+    if not reused:
+        cluster_id = f"INC-{taluka[:3].upper()}-{uuid.uuid4().hex[:6].upper()}"
     _langfuse_update_span(
-        output={"cluster_id": cluster_id, "reused_existing": False},
-        metadata={"cluster_id": cluster_id, "reused_existing": False},
+        output={"cluster_id": cluster_id, "reused_existing": reused, "related_open_tickets": related},
+        metadata={"cluster_id": cluster_id, "reused_existing": reused, "related_open_tickets": related},
     )
     return cluster_id
 
@@ -420,6 +498,12 @@ def run_policy_and_predictive_gate(
     return result
 
 
+def _clean_contact(value) -> str:
+    """CSV gaps can arrive as '', 'None' or 'nan'; treat those as missing."""
+    v = str(value or "").strip()
+    return "" if v.lower() in ("none", "nan", "null") else v
+
+
 @observe(name="05_Autonomous_Action_Dispatcher")
 def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[DepartmentDirectory], event_type: Optional[str] = None, send_http: bool = True):
     """Capability 06: Fire signed outbound HTTP webhooks and record notification audit logs."""
@@ -479,7 +563,7 @@ def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[D
         target_url=whatsapp,
         channel="WHATSAPP",
         payload={
-            "to": ticket.citizen_contact or "Citizen Portal Session",
+            "to": "PROTECTED_IDENTITY" if ticket.citizen_name == "PROTECTED_IDENTITY" else (ticket.citizen_contact or "Citizen Portal Session"),
             "dept_cc": email,
             "message": f"Grievance {ticket.grievance_id} status is now {ticket.status}. Cluster: {ticket.incident_cluster_id}."
         },
@@ -498,3 +582,85 @@ def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[D
         },
     )
     _langfuse_flush()
+
+
+# ---------------------------------------------------------------------------
+# POST /api/grievances/draft  (read-only preview: persists nothing)
+# ---------------------------------------------------------------------------
+PRIORITY_BANDS = [(80, "CRITICAL"), (60, "HIGH"), (40, "MEDIUM"), (0, "LOW")]
+
+
+def _priority_label(score: float) -> str:
+    for threshold, label in PRIORITY_BANDS:
+        if score >= threshold:
+            return label
+    return "LOW"
+
+
+def _department_name(db: Session, category: CategoryMaster, taluka: str) -> str:
+    q = db.query(DepartmentDirectory).filter(DepartmentDirectory.department_id == category.department_id)
+    dept = q.filter(func.lower(DepartmentDirectory.taluka) == taluka.strip().lower()).first() or q.first()
+    return dept.department_name if dept and dept.department_name else category.category_name
+
+
+@observe(name="00_Draft_Pipeline", capture_input=False, capture_output=False)
+def run_draft_pipeline(db: Session, raw_text: str, language_hint: str = "English",
+                       taluka_hint: Optional[str] = None) -> Dict[str, Any]:
+    """Runs agents 01-04 on PII-masked text and returns exactly the /api/grievances/draft contract."""
+    # Mask FIRST so raw PII never reaches Gemini or Langfuse.
+    masked = mask_pii(raw_text)
+
+    categories = db.query(CategoryMaster).all()
+    if not categories:
+        raise RuntimeError("CategoryMaster is empty; check data/grievance_category_master.csv was loaded.")
+
+    intake = run_intake_agent(masked, language_hint, categories)
+    category = next((c for c in categories if c.category_id == intake.get("category_id")), categories[0])
+    intake_taluka = (intake.get("taluka") or "").strip()
+    taluka = intake_taluka if intake_taluka.lower() not in ("", "unknown", "n/a", "none") else ((taluka_hint or "Nanded").strip())
+    summary = mask_pii(intake.get("ai_summary") or masked[:140])
+    try:
+        confidence = float(intake.get("confidence") or 0.0)
+    except (TypeError, ValueError):
+        confidence = 0.0
+
+    # History is English-only: add the (English) AI summary so Marathi/Hindi complaints still retrieve precedents.
+    rag = run_rag_agent(f"{masked} {summary}")
+    cases = rag.get("cases", [])
+    cluster_id, dup_count = find_duplicate_cluster(db, category.category_id, taluka)
+
+    gate = run_policy_and_predictive_gate(
+        category,
+        confidence,
+        intake.get("urgency", "Medium"),
+        intake.get("affected_population_estimate", "Individual"),
+        rag.get("avg_resolution_days", 0.0),
+        dup_count + 1,  # existing duplicates + this report
+    )
+
+    suggested_sop = (
+        cases[0]["resolution_text"] if cases
+        else f"Route to {category.default_assignee or 'the department head'} for standard departmental handling."
+    )
+
+    return {
+        "masked_text": masked,
+        "category_id": category.category_id,
+        "department": _department_name(db, category, taluka),
+        "taluka": taluka,
+        "summary": summary,
+        "priority": _priority_label(gate["priority_score"]),
+        "estimated_sla_hours": int(category.sla_days or 3) * 24,
+        "duplicate_cluster_id": cluster_id,
+        "duplicate_count": dup_count,
+        "suggested_sop": suggested_sop,
+        "similar_cases": [
+            {
+                "grievance_id": c["grievance_id"],
+                "similarity_score": round(c["similarity_score"], 2),
+                "resolution_text": c["resolution_text"],
+                "resolution_days": c["resolution_days"],
+            }
+            for c in cases
+        ],
+    }

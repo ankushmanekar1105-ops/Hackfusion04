@@ -11,7 +11,7 @@ Instructions: Mark each checkbox [x] as you complete and verify each requirement
 ## Phase 2: Mock Backend, Database & Vector Store
 - [x] 2.1 Relational Schema & CSV Loader: Built FastAPI + SQLAlchemy backend (`backend/app/database.py`) that dynamically ingests the 3 CSVs on startup (compatible with unseen judging datasets).
 - [x] 2.2 Mandatory `AI_SYSTEM` Audit Logger: Implemented immutable audit logging capturing `{ actor: "AI_SYSTEM", model, confidence, timestamp, reasoning }` for every agent action.
-- [x] 2.3 Vector Store Indexing (RAG): Implemented ChromaDB indexing (`backend/app/rag_store.py`) embedding `mock_grievance_history.csv` with metadata (`category_id`, `taluka`, `resolution_days`, `resolution_text`).
+- [x] 2.3 Vector Store Indexing (RAG): Implemented an in-memory TF-IDF cosine-similarity index (`backend/app/rag_store.py`) over the resolved cases in `mock_grievance_history.csv` (metadata: `category_id`, `taluka`, `resolution_days`, `resolution_text`); officer-resolved tickets are added back via `index_resolved_ticket()`.
 - [x] 2.4 Core REST Endpoints (`backend/app/main.py`):
   - [x] `POST /api/intake/draft` (processes text/voice into structured draft)
   - [x] `POST /api/grievances/confirm` (executes full multi-agent pipeline on confirmed draft)
@@ -46,3 +46,8 @@ Instructions: Mark each checkbox [x] as you complete and verify each requirement
 - [ ] 5.5 Official Deliverable 1 — GitHub Repository: Push this generated codebase to your public GitHub repository.
 - [ ] 5.6 Official Deliverable 2 — Public Observability Link: Copy your public Langfuse dashboard URL after running your live demo.
 - [ ] 5.7 Official Deliverable 3 — Demo Video (2 to 5 Minutes): Record a 3–4 minute screen walkthrough demonstrating Scenarios 1, 2, and 3 alongside the live Langfuse trace log.
+* [x] 5.6 Official Deliverable 2 — Public Observability Link: Project `hackfusion4-grievance` (`cmy0zwz4p05dwad0jer5x0uod`) set to Public; verified traces load in Incognito:
+  - Scenario 1 (Routine Auto-Resolve): https://cloud.langfuse.com/project/cmy0zwz4p05dwad0jer5x0uod/traces/cd6d5995d00b038829e53cc77abb7816
+  - Scenario 2 (Sensitive Human Review): https://cloud.langfuse.com/project/cmy0zwz4p05dwad0jer5x0uod/traces/042a014263db2babe6264455cb0e4e83
+  - Scenario 3 (Duplicate Cluster & SLA): https://cloud.langfuse.com/project/cmy0zwz4p05dwad0jer5x0uod/traces/ce5b135d6118cbc7349574444d8949b7
+  - Scenario 4 (Citizen Dispute Loop): https://cloud.langfuse.com/project/cmy0zwz4p05dwad0jer5x0uod/traces/9fd60d98a002c5a92fd3b72af1427ecc

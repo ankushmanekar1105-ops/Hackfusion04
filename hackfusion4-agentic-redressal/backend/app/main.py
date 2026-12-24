@@ -728,6 +728,8 @@ def update_officer_ticket(
     db.commit()
     db.refresh(ticket)
 
+    db.refresh(ticket)  # log_ai_action commits and expires the ticket; reload so the response isn't empty
+    return ticket
     log_ai_action(
         db,
         grievance_id,
