@@ -70,7 +70,9 @@ def _langfuse_flush():
 # Optional Google GenAI integration with fast failover timeout
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 try:
+    # pyrefly: ignore[missing-import]
     from google import genai
+    # pyrefly: ignore[missing-import]
     from google.genai import types
     gemini_client = (
         genai.Client(
@@ -86,8 +88,9 @@ try:
 except Exception:
     gemini_client = None
 
-from app.database import CategoryMaster, DepartmentDirectory, GrievanceTicket, AuditLog, WebhookLog
+from app.database import AuditLog, CategoryMaster, DepartmentDirectory, GrievanceTicket
 from app.rag_store import retrieve_similar_cases
+from app.webhooks import dispatch_webhook
 
 MODEL_NAME = "gemini-3.8-flash"
 
@@ -202,7 +205,13 @@ Return ONLY valid JSON with keys:
         except Exception as e:
             print(f"Gemini Intake fallback triggered: {e}")
 
-    # Deterministic keyword fallback if API key is not yet set or all models fail
+    # Deterministic keyword fallback aligned with grievance_category_master.csv IDs
+    available_ids = {c.category_id for c in categories}
+    def _pick_cat(preferred: str) -> str:
+        if preferred in available_ids:
+            return preferred
+        return categories[0].category_id if categories else preferred
+
     txt_lower = raw_text.lower()
     # Heuristic fallback only. Each rule names a subcategory (text from the category master); the real
     # category_id and the sensitive / identity_hiding flags are always looked up from the master itself.
@@ -455,10 +464,25 @@ def run_policy_and_predictive_gate(
             f"and verified historical resolution precedent available."
         )
 
+    if priority_score >= 85 or category.sensitive:
+        priority = "CRITICAL"
+    elif priority_score >= 65 or urgency == "High":
+        priority = "HIGH"
+    elif priority_score >= 40:
+        priority = "MEDIUM"
+    else:
+        priority = "LOW"
+
+    estimated_sla_hours = max(6, int(category.sla_days or 3) * 24)
+    if priority == "CRITICAL":
+        estimated_sla_hours = min(estimated_sla_hours, 24)
+
     result = {
         "status": status,
         "policy_gate_reason": gate_reason,
         "priority_score": priority_score,
+        "priority": priority,
+        "estimated_sla_hours": estimated_sla_hours,
         "sla_breach_risk": sla_breach_risk,
         "sla_risk_reason": " ".join(sla_reasons) if sla_reasons else "Within normal SLA operating parameters."
     }
@@ -481,8 +505,8 @@ def _clean_contact(value) -> str:
 
 
 @observe(name="05_Autonomous_Action_Dispatcher")
-def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[DepartmentDirectory]):
-    """Capability 06: Trigger mock webhooks and simulated Email/WhatsApp notifications."""
+def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[DepartmentDirectory], event_type: Optional[str] = None, send_http: bool = True):
+    """Capability 06: Fire signed outbound HTTP webhooks and record notification audit logs."""
     _langfuse_update_span(
         input={
             "grievance_id": ticket.grievance_id,
@@ -499,33 +523,41 @@ def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[D
         },
     )
     webhook_url = (
-        _clean_contact(dept.mock_webhook_url if dept else "")
-        or _clean_contact(os.getenv("DEFAULT_MOCK_WEBHOOK_URL"))
-        or f"mock://webhook/{ticket.department_id}"  # recorded only, never called
+        dept.mock_webhook_url
+        if dept and dept.mock_webhook_url and dept.mock_webhook_url.startswith(("http://", "https://"))
+        else os.getenv("DEFAULT_MOCK_WEBHOOK_URL", "http://127.0.0.1:8000/api/webhooks/mock-receiver")
     )
-    email = _clean_contact(dept.contact_email if dept else "") or "dispatch@mockgov.in"
-    whatsapp = _clean_contact(dept.whatsapp_channel if dept else "") or "+919000000000"
+    email = dept.contact_email if dept else "demo-dispatch@example.invalid"
+    whatsapp = dept.whatsapp_channel if dept else "+919000000000"
+    resolved_event = event_type or ("SLA_ESCALATION_ALERT" if ticket.sla_breach_risk else f"TICKET_{ticket.status}")
 
-    # 1. Department Work-Order / Escalation Webhook
-    db.add(WebhookLog(
+    # 1. Signed Outbound HTTP Department Work-Order / Escalation Webhook
+    dispatch_webhook(
+        db=db,
         grievance_id=ticket.grievance_id,
-        event_type="SLA_ESCALATION_ALERT" if ticket.sla_breach_risk else f"TICKET_{ticket.status}",
+        event_type=resolved_event,
         target_url=webhook_url,
         channel="WEBHOOK",
         payload={
+            "event": resolved_event,
             "grievance_id": ticket.grievance_id,
             "incident_cluster_id": ticket.incident_cluster_id,
             "category_id": ticket.category_id,
             "department_id": ticket.department_id,
+            "department": ticket.department or ticket.department_id,
+            "taluka": ticket.taluka,
+            "priority": ticket.priority,
             "status": ticket.status,
             "priority_score": ticket.priority_score,
-            "sla_breach_risk": ticket.sla_breach_risk
+            "sla_breach_risk": ticket.sla_breach_risk,
+            "sla_deadline": ticket.sla_deadline.isoformat() if ticket.sla_deadline else None,
         },
-        status_code=200
-    ))
+        send_http=send_http,
+    )
 
     # 2. Citizen & Supervisor Simulated Notification (Email / WhatsApp)
-    db.add(WebhookLog(
+    dispatch_webhook(
+        db=db,
         grievance_id=ticket.grievance_id,
         event_type="CITIZEN_STATUS_NOTIFICATION",
         target_url=whatsapp,
@@ -535,14 +567,14 @@ def run_action_dispatcher(db: Session, ticket: GrievanceTicket, dept: Optional[D
             "dept_cc": email,
             "message": f"Grievance {ticket.grievance_id} status is now {ticket.status}. Cluster: {ticket.incident_cluster_id}."
         },
-        status_code=200
-    ))
-    db.commit()
+        send_http=False,
+    )
     _langfuse_update_span(
         output={
             "webhooks_dispatched": 2,
             "channels": ["WEBHOOK", "WHATSAPP"],
             "target_url": webhook_url,
+            "event_type": resolved_event,
         },
         metadata={
             "webhooks_dispatched": 2,

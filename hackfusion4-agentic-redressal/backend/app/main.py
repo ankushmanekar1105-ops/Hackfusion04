@@ -1,155 +1,79 @@
 import os
 import uuid
-import secrets
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-import pandas as pd
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Header, Request
+
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-# Langfuse observability (v5.x SDK)
+# Langfuse observability (optional graceful fallback)
 try:
     from langfuse import Langfuse
-    from langfuse import observe as langfuse_observe
-    from langfuse import get_client as _get_langfuse_client
     LANGFUSE_AVAILABLE = True
 except Exception:
     Langfuse = None
-    langfuse_observe = None
-    _get_langfuse_client = None
     LANGFUSE_AVAILABLE = False
 
-langfuse_client: Optional[Langfuse] = None
+langfuse_client: Optional["Langfuse"] = None
 
-from app.database import (
-    init_db_and_load_csvs, get_db, CategoryMaster, DepartmentDirectory,
-    GrievanceTicket, AuditLog, WebhookLog
-)
-from app.rag_store import index_historical_grievances, index_resolved_ticket
 from app.agents import (
-    run_intake_agent, run_rag_agent, run_duplicate_clustering_agent,
-    run_policy_and_predictive_gate, run_action_dispatcher, mask_pii, log_ai_action,
-    run_draft_pipeline
+    log_ai_action,
+    mask_pii,
+    run_action_dispatcher,
+    run_duplicate_clustering_agent,
+    run_intake_agent,
+    run_policy_and_predictive_gate,
+    run_rag_agent,
 )
-
-app = FastAPI(title="HackFusion 4 - Agentic Grievance Redressal API", version="1.3.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+from app.database import (
+    AuditLog,
+    CategoryMaster,
+    DepartmentDirectory,
+    GrievanceTicket,
+    User,
+    WebhookLog,
+    get_db,
+    init_db_and_load_csvs,
 )
-
-@app.middleware("http")
-async def langfuse_trace_middleware(request: Request, call_next):
-    """Create a Langfuse trace per API request and link agent spans to it."""
-    if request.method == "OPTIONS" or not LANGFUSE_AVAILABLE or not langfuse_client:
-        return await call_next(request)
-
-    user_id = None
-    user_role = None
-    auth_header = request.headers.get("authorization", "")
-    if auth_header.startswith("Bearer "):
-        token = auth_header.split(" ", 1)[1].strip()
-        user = ACTIVE_SESSIONS.get(token)
-        if user:
-            user_id = user.get("identifier")
-            user_role = user.get("role")
-
-    method = request.method
-    path = request.url.path
-    base_metadata = {
-        "method": method,
-        "path": path,
-        "role": user_role or "guest",
-        "system": "HackFusion 4 Agentic Redressal",
-    }
-
-    try:
-        with langfuse_client.start_as_current_observation(
-            as_type="span",
-            name=f"{method} {path}",
-            metadata=base_metadata,
-        ) as span:
-            if hasattr(span, "update_trace"):
-                span.update_trace(
-                    name=f"{method} {path}",
-                    user_id=user_id,
-                    session_id=user_id or "anonymous",
-                    metadata=base_metadata,
-                    tags=["hackfusion4", "grievance-redressal", user_role or "guest"],
-                )
-
-            response = await call_next(request)
-
-            try:
-                if hasattr(span, "update"):
-                    span.update(
-                        metadata={
-                            **base_metadata,
-                            "status_code": response.status_code,
-                        }
-                    )
-                langfuse_client.flush()
-            except Exception:
-                pass
-
-            return response
-    except Exception as trace_err:
-        print(f"[LANGFUSE MIDDLEWARE WARNING]: {trace_err}")
-        return await call_next(request)
+from app.rag_store import index_historical_grievances, persist_and_index_rag_case
+from app.schemas import (
+    AuthResponse,
+    CitizenTicketItem,
+    CitizenTicketListResponse,
+    DisputeRequest,
+    GrievanceDraftRequest,
+    GrievanceDraftResponse,
+    GrievanceSubmitRequest,
+    GrievanceSubmitResponse,
+    HealthResponse,
+    LoginRequest,
+    OfficerTicketItem,
+    OfficerTicketListResponse,
+    OfficerTicketUpdateRequest,
+    OfficerTicketUpdateResponse,
+    SignupRequest,
+    SimilarCaseSchema,
+)
+from app.security import (
+    create_access_token,
+    decode_access_token,
+    generate_salt,
+    hash_secret,
+    verify_secret,
+)
+from app.webhooks import dispatch_webhook
 
 
-ACTIVE_SESSIONS = {}
-
-def _get_auth_csv_path() -> str:
-    base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-    data_dir = os.path.join(base_dir, "data")
-    os.makedirs(data_dir, exist_ok=True)
-    auth_path = os.path.join(data_dir, "users_auth.csv")
-    if not os.path.exists(auth_path):
-        df = pd.DataFrame([
-            {"role": "CITIZEN", "mobile_number": "9876543210", "email": "", "name": "Rahul Patil", "secret": "1234", "taluka": "Nanded"},
-            {"role": "CITIZEN", "mobile_number": "9123456789", "email": "", "name": "Sneha Deshmukh", "secret": "4321", "taluka": "Ardhapur"},
-            {"role": "OFFICER", "mobile_number": "", "email": "officer@nanded.gov.in", "name": "District Grievance Officer", "secret": "Officer@123", "taluka": "Nanded"},
-            {"role": "OFFICER", "mobile_number": "", "email": "admin@hackfusion.in", "name": "System Vigilance Admin", "secret": "Admin@123", "taluka": "Nanded"},
-        ])
-        df.to_csv(auth_path, index=False)
-    return auth_path
-
-def _load_users_df() -> pd.DataFrame:
-    path = _get_auth_csv_path()
-    df = pd.read_csv(path, dtype=str).fillna("")
-    # Ensure explicit `mobile_number` and `email` columns always exist even if migrating from an older CSV
-    if "mobile_number" not in df.columns:
-        df["mobile_number"] = df.apply(
-            lambda r: r.get("identifier", "") if str(r.get("role", "")).upper() == "CITIZEN" else "",
-            axis=1
-        )
-    if "email" not in df.columns:
-        df["email"] = df.apply(
-            lambda r: r.get("identifier", "") if str(r.get("role", "")).upper() == "OFFICER" else "",
-            axis=1
-        )
-    # Strip any trailing `.0` if Excel saved mobile numbers as floats
-    df["mobile_number"] = df["mobile_number"].str.replace(r"\.0$", "", regex=True).str.strip()
-    df["email"] = df["email"].str.strip()
-    df["secret"] = df["secret"].str.replace(r"\.0$", "", regex=True).str.strip()
-    return df
-
-@app.on_event("startup")
-def startup_event():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     global langfuse_client
-    _get_auth_csv_path()
     init_db_and_load_csvs()
     indexed = index_historical_grievances()
-    print(f"Startup complete. Indexed {indexed} historical grievances in the in-memory TF-IDF RAG store.")
+    print(f"Startup complete. Indexed {indexed} historical precedents in RAG store.")
 
-    # Initialize Langfuse client for observability
     if LANGFUSE_AVAILABLE:
         public_key = os.getenv("LANGFUSE_PUBLIC_KEY", "")
         secret_key = os.getenv("LANGFUSE_SECRET_KEY", "")
@@ -162,365 +86,788 @@ def startup_event():
                     host=host,
                 )
                 print("Langfuse client initialized successfully.")
-            except Exception as e:
-                print(f"Langfuse initialization failed: {e}")
+            except Exception as exc:
+                print(f"Langfuse initialization failed: {exc}")
                 langfuse_client = None
-        else:
-            print("Langfuse keys not configured (placeholder values). Observability will be limited.")
 
+    yield
 
-@app.on_event("shutdown")
-def shutdown_event():
-    global langfuse_client
     if langfuse_client:
         try:
             langfuse_client.flush()
             langfuse_client.shutdown()
-            print("Langfuse client shut down.")
-        except Exception as e:
-            print(f"Langfuse shutdown error: {e}")
+        except Exception as exc:
+            print(f"Langfuse shutdown error: {exc}")
 
-class AuthRequest(BaseModel):
-    action: str = "LOGIN"  # "LOGIN" or "REGISTER"
-    role: str              # "CITIZEN" or "OFFICER"
-    identifier: str        # Mobile number for Citizen, Email for Officer
-    secret: str            # PIN for Citizen, Password for Officer
-    name: Optional[str] = None
-    taluka: Optional[str] = "Nanded"
 
-class ConfirmTicketRequest(BaseModel):
-    citizen_name: str = "Anonymous Citizen"
-    citizen_contact: Optional[str] = None
-    language: str = "English"
-    raw_text: str
-    category_id: str
-    taluka: str = "Nanded"
-    locality: str = "Main Ward"
-    urgency: str = "Medium"
-    sentiment: str = "Neutral"
-    affected_population_estimate: str = "Neighborhood"
-    ai_summary: str
-    confidence: float = 0.90
+app = FastAPI(
+    title="HackFusion 4 Agentic Grievance Redressal API",
+    version="2.0.0",
+    lifespan=lifespan,
+)
 
-class DisputeRequest(BaseModel):
-    reason: str
+# CORS configuration from env
+_cors_raw = os.getenv("CORS_ORIGINS", "*").strip()
+_cors_origins = ["*"] if _cors_raw == "*" else [o.strip() for o in _cors_raw.split(",") if o.strip()]
 
-class DraftRequest(BaseModel):
-    raw_text: Optional[str] = None
-    text: Optional[str] = None          # alias accepted for convenience
-    language: Optional[str] = None      # contract field: "en" | "mr" | "hi"
-    language_hint: Optional[str] = None # legacy name used by /api/intake/draft
-    taluka: Optional[str] = None
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=(_cors_origins != ["*"]),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-def get_current_user(authorization: Optional[str] = Header(None)):
+
+@app.middleware("http")
+async def langfuse_trace_middleware(request: Request, call_next):
+    """Create a Langfuse trace per API request, extracting identity from verified JWT."""
+    if request.method == "OPTIONS" or not LANGFUSE_AVAILABLE or not langfuse_client:
+        return await call_next(request)
+
+    user_id = None
+    user_role = None
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.startswith("Bearer "):
+        token = auth_header.split(" ", 1)[1].strip()
+        try:
+            claims = decode_access_token(token)
+            user_id = claims.get("identifier")
+            user_role = claims.get("role")
+        except ValueError:
+            pass
+
+    base_metadata = {
+        "method": request.method,
+        "path": request.url.path,
+        "role": user_role or "guest",
+        "system": "HackFusion 4 Agentic Redressal",
+    }
+
+    try:
+        with langfuse_client.start_as_current_observation(
+            as_type="span",
+            name=f"{request.method} {request.url.path}",
+            metadata=base_metadata,
+        ) as span:
+            if hasattr(span, "update_trace"):
+                span.update_trace(
+                    name=f"{request.method} {request.url.path}",
+                    user_id=user_id,
+                    session_id=user_id or "anonymous",
+                    metadata=base_metadata,
+                    tags=["hackfusion4", "grievance-redressal", user_role or "guest"],
+                )
+            response = await call_next(request)
+            try:
+                if hasattr(span, "update"):
+                    span.update(metadata={**base_metadata, "status_code": response.status_code})
+                langfuse_client.flush()
+            except Exception:
+                pass
+            return response
+    except Exception:
+        return await call_next(request)
+
+
+# -------------------- Auth Helpers & Dependencies --------------------
+
+def _format_iso_utc(dt: Optional[datetime]) -> Optional[str]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _normalize_priority(raw: Optional[str]) -> str:
+    val = (raw or "MEDIUM").strip().upper()
+    return val if val in ("LOW", "MEDIUM", "HIGH", "CRITICAL") else "MEDIUM"
+
+
+def _build_suggested_sop(category: Optional[CategoryMaster], department_name: str, priority: str) -> str:
+    if category and category.sensitive:
+        return f"Route immediately for confidential manual inspection by {category.default_assignee or department_name}."
+    if category and category.policy_note:
+        return f"Dispatch {department_name} field team ({priority} priority). {category.policy_note}"
+    return f"Dispatch {department_name} zonal inspection team and follow standard {priority} priority SOP."
+
+
+def _lookup_department(db: Session, category: Optional[CategoryMaster], taluka: str, fallback_name: str = "") -> tuple[Optional[DepartmentDirectory], str]:
+    dept = None
+    if category:
+        dept = (
+            db.query(DepartmentDirectory)
+            .filter(DepartmentDirectory.department_id == category.department_id, DepartmentDirectory.taluka == taluka)
+            .first()
+            or db.query(DepartmentDirectory)
+            .filter(DepartmentDirectory.department_id == category.department_id)
+            .first()
+        )
+    if not dept and fallback_name:
+        dept = db.query(DepartmentDirectory).filter(DepartmentDirectory.department_name == fallback_name).first()
+    dept_name = (
+        (dept.department_name if dept and dept.department_name else None)
+        or (category.department_name if category and category.department_name else None)
+        or fallback_name
+        or (category.department_id if category else "General Administration")
+    )
+    return dept, dept_name
+
+
+def get_current_user(
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+) -> dict:
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Unauthorized: Please sign in first.")
+        raise HTTPException(status_code=401, detail="Unauthorized: Missing Bearer token.")
     token = authorization.split(" ", 1)[1].strip()
-    user = ACTIVE_SESSIONS.get(token)
+    try:
+        claims = decode_access_token(token)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc))
+
+    try:
+        user_id = int(claims["sub"])
+    except (KeyError, ValueError):
+        raise HTTPException(status_code=401, detail="Invalid token subject.")
+
+    user = db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
     if not user:
-        raise HTTPException(status_code=401, detail="Session expired or invalid. Please sign in again.")
+        raise HTTPException(status_code=401, detail="User account not found or inactive.")
+
+    identifier = user.mobile_number if user.role == "CITIZEN" else user.email
+    return {
+        "id": user.id,
+        "role": user.role,
+        "identifier": identifier or claims.get("identifier", ""),
+        "mobile_number": user.mobile_number or "",
+        "email": user.email or "",
+        "name": user.name,
+        "taluka": user.taluka,
+    }
+
+
+def require_citizen(user: dict = Depends(get_current_user)) -> dict:
+    if user.get("role") != "CITIZEN":
+        raise HTTPException(status_code=403, detail="Forbidden: Citizen privileges required.")
     return user
 
-def require_officer(user: dict = Depends(get_current_user)):
+
+def require_officer(user: dict = Depends(get_current_user)) -> dict:
     if user.get("role") != "OFFICER":
-        raise HTTPException(status_code=403, detail="Forbidden: Officer/Admin privileges required.")
+        raise HTTPException(status_code=403, detail="Forbidden: Officer privileges required.")
     return user
 
-@app.post("/api/auth/login")
-def authenticate_user(req: AuthRequest):
+
+def _ticket_belongs_to_citizen(ticket: GrievanceTicket, user: dict) -> bool:
+    if ticket.citizen_user_id is not None and ticket.citizen_user_id == user.get("id"):
+        return True
+    citizen_mobile = str(user.get("mobile_number") or user.get("identifier", "")).strip()
+    owner_ref = str(ticket.citizen_contact or "").strip()
+    return bool(citizen_mobile) and owner_ref in (citizen_mobile, f"HIDDEN:{citizen_mobile}")
+
+
+def _to_citizen_item(t: GrievanceTicket) -> CitizenTicketItem:
+    return CitizenTicketItem(
+        grievance_id=t.grievance_id,
+        summary=t.ai_summary or t.masked_text[:140],
+        masked_text=t.masked_text,
+        department=t.department or t.department_id or "",
+        taluka=t.taluka or "",
+        priority=_normalize_priority(t.priority or t.urgency),
+        status=t.status,
+        sla_deadline=_format_iso_utc(t.sla_deadline),
+        resolution_notes=t.resolution_notes or "",
+        created_at=_format_iso_utc(t.created_at) or "",
+    )
+
+
+def _to_officer_item(t: GrievanceTicket) -> OfficerTicketItem:
+    contact = t.citizen_contact or ""
+    if contact.startswith("HIDDEN:"):
+        contact = "[REDACTED]"
+    return OfficerTicketItem(
+        grievance_id=t.grievance_id,
+        citizen_name=t.citizen_name or "Anonymous Citizen",
+        citizen_mobile=contact,
+        summary=t.ai_summary or t.masked_text[:140],
+        masked_text=t.masked_text,
+        category_id=t.category_id or "",
+        department=t.department or t.department_id or "",
+        taluka=t.taluka or "",
+        priority=_normalize_priority(t.priority or t.urgency),
+        status=t.status,
+        duplicate_cluster_id=t.incident_cluster_id,
+        suggested_sop=t.suggested_sop or "",
+        sla_deadline=_format_iso_utc(t.sla_deadline),
+        resolution_notes=t.resolution_notes or "",
+        created_at=_format_iso_utc(t.created_at) or "",
+    )
+
+
+# -------------------- Health Routes --------------------
+
+@app.get("/", response_model=HealthResponse)
+def root_health_check():
+    return HealthResponse(
+        status="online",
+        service="HackFusion 4 Agentic Grievance Redressal API",
+        docs="/docs",
+    )
+
+
+@app.get("/api/health")
+def api_health_check(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        db_status = "connected"
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Database health check failed: {type(exc).__name__}")
+    return {
+        "status": "healthy",
+        "system": "HackFusion 4 Agentic Grievance Redressal API",
+        "database": db_status,
+    }
+
+
+# -------------------- 1. Authentication Routes --------------------
+
+@app.post("/api/auth/signup", response_model=AuthResponse, status_code=201)
+def signup_citizen(req: SignupRequest, db: Session = Depends(get_db)):
+    mobile = req.mobile_number.strip()
+    secret = req.secret.strip()
+    name = req.name.strip()
+    taluka = (req.taluka or "Nanded").strip() or "Nanded"
+
+    if not mobile.isdigit() or len(mobile) != 10:
+        raise HTTPException(status_code=400, detail="Mobile number must be exactly 10 digits.")
+    if not secret.isdigit() or len(secret) != 4:
+        raise HTTPException(status_code=400, detail="PIN must be exactly 4 digits.")
+
+    existing = db.query(User).filter(User.mobile_number == mobile).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Mobile number is already registered.")
+
+    salt = generate_salt()
+    password_hash = hash_secret(secret, salt)
+    user = User(
+        role="CITIZEN",
+        mobile_number=mobile,
+        email=None,
+        name=name,
+        taluka=taluka,
+        salt=salt,
+        password_hash=password_hash,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(
+        user_id=user.id,
+        role=user.role,
+        identifier=mobile,
+        name=user.name,
+        taluka=user.taluka,
+    )
+    return AuthResponse(
+        access_token=token,
+        token_type="bearer",
+        role=user.role,
+        identifier=mobile,
+        name=user.name,
+        taluka=user.taluka,
+    )
+
+
+@app.post("/api/auth/login", response_model=AuthResponse)
+def login_user(req: LoginRequest, db: Session = Depends(get_db)):
     role = req.role.strip().upper()
     identifier = req.identifier.strip()
     secret = req.secret.strip()
-    action = req.action.strip().upper()
 
-    if not identifier or not secret:
-        raise HTTPException(status_code=400, detail="Mobile Number / Email and PIN / Password are required.")
-
-    df = _load_users_df()
+    if role not in ("CITIZEN", "OFFICER"):
+        raise HTTPException(status_code=400, detail="Role must be either CITIZEN or OFFICER.")
 
     if role == "CITIZEN":
-        matches = df[(df["role"].str.upper() == "CITIZEN") & (df["mobile_number"].str.strip() == identifier)]
+        user = db.query(User).filter(User.role == "CITIZEN", User.mobile_number == identifier).first()
+        if not user:
+            raise HTTPException(status_code=404, detail=f"Mobile number '{identifier}' is not registered.")
     else:
-        matches = df[(df["role"].str.upper() == "OFFICER") & (df["email"].str.lower() == identifier.lower())]
+        user = db.query(User).filter(User.role == "OFFICER", User.email == identifier.lower()).first()
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid officer credentials.")
 
-    if action == "LOGIN":
-        if matches.empty:
-            if role == "CITIZEN":
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Mobile number '{identifier}' is not registered in users_auth.csv. Please click 'New Citizen Sign Up' to create your account."
-                )
-            else:
-                raise HTTPException(status_code=401, detail="Officer email not found in authorized directory.")
-        record = matches.iloc[0]
-        if str(record["secret"]).strip() != secret:
-            raise HTTPException(status_code=401, detail="Incorrect PIN or Password.")
+    if not user.is_active or not verify_secret(secret, user.salt, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid PIN or password.")
 
-        login_id = str(record["mobile_number"]) if role == "CITIZEN" else str(record["email"])
-        token = f"{'off' if role == 'OFFICER' else 'cit'}_{secrets.token_hex(16)}"
-        user_data = {
-            "role": role,
-            "identifier": login_id,
-            "mobile_number": str(record["mobile_number"]),
-            "name": str(record["name"]),
-            "taluka": str(record.get("taluka", "Nanded"))
-        }
-        ACTIVE_SESSIONS[token] = user_data
-        return {"access_token": token, "user": user_data}
+    login_id = user.mobile_number if role == "CITIZEN" else user.email
+    token = create_access_token(
+        user_id=user.id,
+        role=user.role,
+        identifier=login_id,
+        name=user.name,
+        taluka=user.taluka,
+    )
+    return AuthResponse(
+        access_token=token,
+        token_type="bearer",
+        role=user.role,
+        identifier=login_id,
+        name=user.name,
+        taluka=user.taluka,
+    )
 
-    elif action == "REGISTER":
-        if role != "CITIZEN":
-            raise HTTPException(status_code=403, detail="Officer accounts cannot be self-registered.")
-        if not identifier.isdigit() or len(identifier) != 10:
-            raise HTTPException(status_code=400, detail="Please enter a valid 10-digit mobile number.")
-        if not matches.empty:
-            raise HTTPException(
-                status_code=409,
-                detail="This mobile number is already registered. Please switch to 'Citizen Sign In'."
-            )
-        if len(secret) < 4:
-            raise HTTPException(status_code=400, detail="Please choose at least a 4-digit PIN.")
-
-        full_name = (req.name or "").strip() or f"Citizen ({identifier})"
-        new_row = pd.DataFrame([{
-            "role": "CITIZEN",
-            "mobile_number": identifier,
-            "email": "",
-            "name": full_name,
-            "secret": secret,
-            "taluka": (req.taluka or "Nanded").strip()
-        }])
-        auth_path = _get_auth_csv_path()
-        cols = ["role", "mobile_number", "email", "name", "secret", "taluka"]
-        updated_df = pd.concat([df[cols], new_row[cols]], ignore_index=True)
-        try:
-            updated_df.to_csv(auth_path, index=False)
-        except PermissionError:
-            raise HTTPException(
-                status_code=423,
-                detail="users_auth.csv is currently open in Excel. Please close Excel and click Sign Up again."
-            )
-
-        token = f"cit_{secrets.token_hex(16)}"
-        user_data = {
-            "role": "CITIZEN",
-            "identifier": identifier,
-            "mobile_number": identifier,
-            "name": full_name,
-            "taluka": (req.taluka or "Nanded").strip()
-        }
-        ACTIVE_SESSIONS[token] = user_data
-        return {"access_token": token, "user": user_data}
-    else:
-        raise HTTPException(status_code=400, detail="Invalid authentication action.")
 
 @app.post("/api/auth/logout")
-def logout(authorization: Optional[str] = Header(None)):
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ", 1)[1].strip()
-        ACTIVE_SESSIONS.pop(token, None)
-    return {"message": "Logged out successfully."}
+def logout():
+    # Stateless JWT logout: client discards the Bearer token.
+    return {"message": "Logged out successfully. Please discard your access token."}
 
-@app.get("/api/health")
-def health_check():
-    return {"status": "healthy", "system": "HackFusion 4 Agentic Redressal"}
+
+# -------------------- 2. Citizen Grievance Flow --------------------
 
 @app.get("/api/categories")
 def list_categories(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     return db.query(CategoryMaster).all()
 
-@app.post("/api/intake/draft")
-async def create_intake_draft(
-    raw_text: str = Form(""),
-    language_hint: str = Form("English"),
-    audio: Optional[UploadFile] = File(None),
+
+@app.post("/api/grievances/draft", response_model=GrievanceDraftResponse)
+def draft_grievance(
+    req: GrievanceDraftRequest,
     db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
+    user: dict = Depends(require_citizen),
 ):
     categories = db.query(CategoryMaster).all()
-    audio_bytes = await audio.read() if audio else None
-    audio_mime = audio.content_type if audio else "audio/webm"
-    draft = run_intake_agent(raw_text, language_hint, categories, audio_bytes, audio_mime)
-    return {"draft": draft, "requires_citizen_confirmation": True}
+    if not categories:
+        raise HTTPException(status_code=500, detail="Grievance category master table is empty.")
 
-@app.post("/api/grievances/draft")
-def draft_grievance(req: DraftRequest, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    """Read-only AI preview (masked text, category, priority, SLA, duplicates, similar cases). Persists nothing."""
-    text = (req.raw_text or req.text or "").strip()
-    if not text:
-        raise HTTPException(status_code=400, detail="Complaint text is required.")
-    lang = req.language or req.language_hint or "English"
-    lang = {"en": "English", "mr": "Marathi", "hi": "Hindi"}.get(str(lang).strip().lower(), lang)
-    return run_draft_pipeline(db, text, lang, taluka_hint=req.taluka)
+    masked_text = mask_pii(req.raw_text)
+    intake = run_intake_agent(masked_text, req.language, categories)
 
-@app.post("/api/grievances/confirm")
-def confirm_and_process_grievance(req: ConfirmTicketRequest, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    category = db.query(CategoryMaster).filter(CategoryMaster.category_id == req.category_id).first()
-    if not category:
-        category = db.query(CategoryMaster).first()
+    cat_id = intake.get("category_id") or categories[0].category_id
+    category = db.query(CategoryMaster).filter(CategoryMaster.category_id == cat_id).first() or categories[0]
+    taluka = (req.taluka or intake.get("taluka") or user.get("taluka") or "Nanded").strip()
 
-    grievance_id = f"GRV-2026-{uuid.uuid4().hex[:6].upper()}"
-    citizen_mobile = user.get("mobile_number") or user.get("identifier", req.citizen_contact or req.citizen_name)
-    citizen_display_name = user.get("name", req.citizen_name)
-
-    is_hidden = category.identity_hiding or category.sensitive
-    stored_citizen_name = "PROTECTED_IDENTITY" if is_hidden else citizen_display_name
-    stored_owner_ref = f"HIDDEN:{citizen_mobile}" if is_hidden else citizen_mobile
-    masked_text = mask_pii(req.raw_text)  # always masked; raw_text is only kept verbatim for non-hidden tickets
-
-    rag_result = run_rag_agent(f"{masked_text} {mask_pii(req.ai_summary)}")
-    cluster_id = run_duplicate_clustering_agent(db, category.category_id, req.taluka, masked_text)
-    existing_cluster_count = db.query(GrievanceTicket).filter(GrievanceTicket.incident_cluster_id == cluster_id).count()
+    _, dept_name = _lookup_department(db, category, taluka)
+    rag_result = run_rag_agent(masked_text)
+    cluster_id = run_duplicate_clustering_agent(db, category.category_id, taluka, masked_text)
+    duplicate_count = (
+        db.query(GrievanceTicket)
+        .filter(GrievanceTicket.incident_cluster_id == cluster_id)
+        .count()
+    )
 
     gate_result = run_policy_and_predictive_gate(
         category=category,
-        confidence=req.confidence,
-        urgency=req.urgency,
-        affected_pop=req.affected_population_estimate,
-        rag_avg_days=rag_result.get("avg_resolution_days", 1.5),
-        cluster_size=existing_cluster_count + 1
+        confidence=float(intake.get("confidence", 0.90)),
+        urgency=str(intake.get("urgency", "Medium")).capitalize(),
+        affected_pop=str(intake.get("affected_population_estimate", "Neighborhood")),
+        rag_avg_days=float(rag_result.get("avg_resolution_days", 1.5)),
+        cluster_size=duplicate_count + 1,
     )
 
-    sla_deadline = datetime.now(timezone.utc) + timedelta(days=category.sla_days)
+    priority = gate_result["priority"]
+    estimated_sla_hours = gate_result["estimated_sla_hours"]
+    suggested_sop = _build_suggested_sop(category, dept_name, priority)
+
+    similar_cases = [
+        SimilarCaseSchema(
+            grievance_id=c["grievance_id"],
+            similarity_score=float(c["similarity_score"]),
+            resolution_text=c["resolution_text"],
+            resolution_days=float(c["resolution_days"]),
+        )
+        for c in rag_result.get("cases", [])
+    ]
+
+    return GrievanceDraftResponse(
+        masked_text=masked_text,
+        category_id=category.category_id,
+        department=dept_name,
+        taluka=taluka,
+        summary=intake.get("ai_summary") or masked_text[:140],
+        priority=priority,
+        estimated_sla_hours=estimated_sla_hours,
+        duplicate_cluster_id=cluster_id,
+        duplicate_count=duplicate_count,
+        suggested_sop=suggested_sop,
+        similar_cases=similar_cases,
+    )
+
+
+@app.post("/api/grievances/submit", response_model=GrievanceSubmitResponse, status_code=201)
+def submit_grievance(
+    req: GrievanceSubmitRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_citizen),
+):
+    category = (
+        db.query(CategoryMaster).filter(CategoryMaster.category_id == req.category_id).first()
+        or db.query(CategoryMaster).first()
+    )
+    if not category:
+        raise HTTPException(status_code=500, detail="Grievance category master table is empty.")
+
+    taluka = (req.taluka or user.get("taluka") or "Nanded").strip()
+    dept, dept_name = _lookup_department(db, category, taluka, fallback_name=req.department)
+
+    now = datetime.now(timezone.utc)
+    grievance_id = f"GRV-{now.year}-{uuid.uuid4().hex[:6].upper()}"
+    is_hidden = bool(category.identity_hiding or category.sensitive)
+
+    safe_masked = mask_pii(req.masked_text or req.raw_text)
+    stored_raw = safe_masked if is_hidden else req.raw_text
+    citizen_mobile = user.get("mobile_number") or user.get("identifier", "")
+    stored_citizen_name = "PROTECTED_IDENTITY" if is_hidden else user["name"]
+    stored_owner_ref = f"HIDDEN:{citizen_mobile}" if is_hidden else citizen_mobile
+
+    rag_result = run_rag_agent(safe_masked)
+    cluster_id = req.duplicate_cluster_id or run_duplicate_clustering_agent(db, category.category_id, taluka, safe_masked)
+    existing_cluster_count = (
+        db.query(GrievanceTicket)
+        .filter(GrievanceTicket.incident_cluster_id == cluster_id)
+        .count()
+    )
+
+    priority = _normalize_priority(req.priority)
+    gate_result = run_policy_and_predictive_gate(
+        category=category,
+        confidence=0.92,
+        urgency=priority.capitalize(),
+        affected_pop="Neighborhood",
+        rag_avg_days=float(rag_result.get("avg_resolution_days", 1.5)),
+        cluster_size=existing_cluster_count + 1,
+    )
+
+    # Contract returns OPEN for standard submitted grievances; sensitive/identity-hiding cases hold in HUMAN_REVIEW.
+    initial_status = "HUMAN_REVIEW" if is_hidden else "OPEN"
+    sla_deadline = now + timedelta(hours=req.estimated_sla_hours)
+    suggested_sop = req.suggested_sop or _build_suggested_sop(category, dept_name, priority)
+    priority_scores = {"CRITICAL": 95.0, "HIGH": 75.0, "MEDIUM": 50.0, "LOW": 30.0}
 
     ticket = GrievanceTicket(
         grievance_id=grievance_id,
+        citizen_user_id=user["id"],
         citizen_name=stored_citizen_name,
         citizen_contact=stored_owner_ref,
-        language=req.language,
-        raw_text=masked_text if is_hidden else req.raw_text,
-        masked_text=masked_text,
-        ai_summary=req.ai_summary,
+        language=req.language or "English",
+        raw_text=stored_raw,
+        masked_text=safe_masked,
+        ai_summary=req.summary,
         category_id=category.category_id,
         department_id=category.department_id,
+        department=dept_name,
         assigned_officer=category.default_assignee,
-        taluka=req.taluka,
-        locality=req.locality,
-        urgency=req.urgency,
-        sentiment=req.sentiment,
-        priority_score=gate_result["priority_score"],
-        confidence=req.confidence,
-        status=gate_result["status"],
+        taluka=taluka,
+        locality=req.locality or "Main Ward",
+        urgency=priority.capitalize(),
+        priority=priority,
+        sentiment="Neutral",
+        priority_score=priority_scores.get(priority, gate_result["priority_score"]),
+        confidence=0.92,
+        status=initial_status,
         policy_gate_reason=gate_result["policy_gate_reason"],
-        rag_evidence=rag_result["cases"],
+        suggested_sop=suggested_sop,
+        rag_evidence=rag_result.get("cases", []),
         incident_cluster_id=cluster_id,
+        duplicate_count=existing_cluster_count + 1,
+        estimated_sla_hours=req.estimated_sla_hours,
         sla_deadline=sla_deadline,
         sla_breach_risk=gate_result["sla_breach_risk"],
-        sla_risk_reason=gate_result["sla_risk_reason"]
+        sla_risk_reason=gate_result["sla_risk_reason"],
+        resolution_notes="",
+        rag_indexed=False,
+        created_at=now,
+        updated_at=now,
     )
     db.add(ticket)
     db.commit()
     db.refresh(ticket)
 
-    # Enrich Langfuse trace with grievance-level metadata
-    if langfuse_client:
-        try:
-            langfuse_client.update_current_span(
-                metadata={
-                    "grievance_id": grievance_id,
-                    "category_id": category.category_id,
-                    "category_name": category.category_name,
-                    "department_id": category.department_id,
-                    "status": gate_result["status"],
-                    "priority_score": gate_result["priority_score"],
-                    "sla_breach_risk": gate_result["sla_breach_risk"],
-                    "auto_resolved": gate_result["status"] == "AUTO_RESOLVED",
-                    "citizen_role": user.get("role"),
-                    "incident_cluster_id": cluster_id,
-                }
-            )
-        except Exception:
-            pass
+    log_ai_action(db, grievance_id, "RAG_EVIDENCE_RETRIEVAL", 0.92, rag_result.get("rationale", ""))
+    log_ai_action(
+        db,
+        grievance_id,
+        "DUPLICATE_CLUSTERING",
+        0.92,
+        f"Assigned to incident cluster {cluster_id} (cluster size: {existing_cluster_count + 1}).",
+    )
+    log_ai_action(
+        db,
+        grievance_id,
+        "POLICY_AND_SLA_GATE",
+        0.92,
+        f"{gate_result['policy_gate_reason']} | SLA Assessment: {gate_result['sla_risk_reason']}",
+    )
 
-    log_ai_action(db, grievance_id, "RAG_EVIDENCE_RETRIEVAL", req.confidence, rag_result["rationale"])
-    log_ai_action(db, grievance_id, "DUPLICATE_CLUSTERING", req.confidence, f"Assigned to incident cluster {cluster_id} (total reports in cluster: {existing_cluster_count + 1}). Individual citizen reference preserved.")
-    log_ai_action(db, grievance_id, "POLICY_AND_SLA_GATE", req.confidence, f"{gate_result['policy_gate_reason']} | SLA Assessment: {gate_result['sla_risk_reason']}")
+    event_type = "SLA_ESCALATION_ALERT" if ticket.sla_breach_risk else "TICKET_CREATED"
+    webhook_url = (
+        dept.mock_webhook_url
+        if dept and dept.mock_webhook_url and dept.mock_webhook_url.startswith(("http://", "https://"))
+        else os.getenv("DEFAULT_MOCK_WEBHOOK_URL", "http://127.0.0.1:8000/api/webhooks/mock-receiver")
+    )
+    background_tasks.add_task(
+        dispatch_webhook,
+        grievance_id=grievance_id,
+        event_type=event_type,
+        target_url=webhook_url,
+        channel="WEBHOOK",
+        payload={
+            "event": event_type,
+            "grievance_id": grievance_id,
+            "department": dept_name,
+            "department_id": category.department_id,
+            "taluka": taluka,
+            "priority": priority,
+            "status": initial_status,
+            "incident_cluster_id": cluster_id,
+            "sla_deadline": _format_iso_utc(sla_deadline),
+        },
+        send_http=True,
+    )
+    log_ai_action(
+        db,
+        grievance_id,
+        "ACTION_DISPATCHED",
+        0.92,
+        f"Queued signed webhook ({event_type}) to {dept_name} ({webhook_url}).",
+    )
 
-    dept = db.query(DepartmentDirectory).filter(
-        DepartmentDirectory.department_id == category.department_id,
-        DepartmentDirectory.taluka == req.taluka
-    ).first() or db.query(DepartmentDirectory).filter(DepartmentDirectory.department_id == category.department_id).first()
+    return GrievanceSubmitResponse(
+        grievance_id=grievance_id,
+        status=initial_status,
+        priority=priority,
+        department=dept_name,
+        taluka=taluka,
+        sla_deadline=_format_iso_utc(sla_deadline) or "",
+        created_at=_format_iso_utc(now) or "",
+        message="Grievance submitted and routed successfully.",
+    )
 
-    run_action_dispatcher(db, ticket, dept)
-    log_ai_action(db, grievance_id, "ACTION_DISPATCHED", req.confidence, f"Dispatched webhook & notification to {category.department_id} ({dept.department_name if dept else 'Default Dept'}).")
+
+@app.get("/api/grievances/my", response_model=CitizenTicketListResponse)
+def list_my_grievances(
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_citizen),
+):
+    all_tickets = (
+        db.query(GrievanceTicket)
+        .order_by(GrievanceTicket.created_at.desc())
+        .all()
+    )
+    own = [_to_citizen_item(t) for t in all_tickets if _ticket_belongs_to_citizen(t, user)]
+    return CitizenTicketListResponse(total=len(own), tickets=own)
+
+
+# -------------------- 3. Nodal Officer / Admin Flow --------------------
+
+@app.get("/api/officer/tickets", response_model=OfficerTicketListResponse)
+def list_officer_tickets(
+    status: Optional[str] = Query(None),
+    taluka: Optional[str] = Query(None),
+    priority: Optional[str] = Query(None),
+    department: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    officer: dict = Depends(require_officer),
+):
+    query = db.query(GrievanceTicket)
+    if status:
+        query = query.filter(GrievanceTicket.status == status.strip().upper())
+    if taluka:
+        query = query.filter(GrievanceTicket.taluka.ilike(taluka.strip()))
+    if priority:
+        query = query.filter(GrievanceTicket.priority == priority.strip().upper())
+    if department:
+        query = query.filter(GrievanceTicket.department.ilike(department.strip()))
+
+    rows = query.order_by(GrievanceTicket.priority_score.desc(), GrievanceTicket.created_at.desc()).all()
+    items = [_to_officer_item(t) for t in rows]
+    return OfficerTicketListResponse(total=len(items), tickets=items)
+
+
+@app.patch("/api/officer/tickets/{grievance_id}", response_model=OfficerTicketUpdateResponse)
+def update_officer_ticket(
+    grievance_id: str,
+    req: OfficerTicketUpdateRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    officer: dict = Depends(require_officer),
+):
+    ticket = db.query(GrievanceTicket).filter(GrievanceTicket.grievance_id == grievance_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket ID not found.")
+
+    now = datetime.now(timezone.utc)
+    ticket.status = req.status
+    ticket.resolution_notes = req.resolution_notes
+    ticket.updated_at = now
+
+    rag_indexed = False
+    if req.status == "RESOLVED":
+        created = ticket.created_at
+        if created is not None and created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        res_days = round(max(0.0, (now - created).total_seconds() / 86400.0), 2) if created else 1.0
+        rag_indexed = persist_and_index_rag_case(
+            db,
+            {
+                "grievance_id": ticket.grievance_id,
+                "category_id": ticket.category_id,
+                "taluka": ticket.taluka,
+                "complaint_text": ticket.masked_text or ticket.raw_text,
+                "resolution_text": req.resolution_notes or "Resolved by nodal officer.",
+                "resolution_days": res_days,
+            },
+        )
+        ticket.rag_indexed = rag_indexed
+
+    db.commit()
+    db.refresh(ticket)
 
     db.refresh(ticket)  # log_ai_action commits and expires the ticket; reload so the response isn't empty
     return ticket
+    log_ai_action(
+        db,
+        grievance_id,
+        f"HUMAN_OFFICER_{req.status}",
+        1.0,
+        f"[{officer['name']}] Status updated to {req.status}. {req.resolution_notes}".strip(),
+        actor="HUMAN_OFFICER",
+    )
 
-@app.get("/api/grievances")
-def list_grievances(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
-    query = db.query(GrievanceTicket).order_by(GrievanceTicket.priority_score.desc(), GrievanceTicket.created_at.desc())
-    tickets = query.all()
-    if user.get("role") == "OFFICER":
-        return tickets
+    dept = (
+        db.query(DepartmentDirectory)
+        .filter(DepartmentDirectory.department_id == ticket.department_id)
+        .first()
+    )
+    webhook_url = (
+        dept.mock_webhook_url
+        if dept and dept.mock_webhook_url and dept.mock_webhook_url.startswith(("http://", "https://"))
+        else os.getenv("DEFAULT_MOCK_WEBHOOK_URL", "http://127.0.0.1:8000/api/webhooks/mock-receiver")
+    )
+    event_type = "TICKET_RESOLVED" if req.status == "RESOLVED" else "TICKET_UPDATED"
+    background_tasks.add_task(
+        dispatch_webhook,
+        grievance_id=grievance_id,
+        event_type=event_type,
+        target_url=webhook_url,
+        channel="WEBHOOK",
+        payload={
+            "event": event_type,
+            "grievance_id": grievance_id,
+            "status": req.status,
+            "resolution_notes": req.resolution_notes,
+            "updated_by": officer["name"],
+            "updated_at": _format_iso_utc(now),
+            "rag_indexed": rag_indexed,
+        },
+        send_http=True,
+    )
 
-    citizen_mobile = str(user.get("mobile_number") or user.get("identifier", "")).strip()
-    own_tickets = []
-    for t in tickets:
-        owner_ref = str(t.citizen_contact or "").strip()
-        if owner_ref == citizen_mobile or owner_ref == f"HIDDEN:{citizen_mobile}":
-            own_tickets.append(t)
-    return own_tickets
+    return OfficerTicketUpdateResponse(
+        grievance_id=ticket.grievance_id,
+        status=ticket.status,
+        resolution_notes=ticket.resolution_notes or "",
+        updated_at=_format_iso_utc(now) or "",
+        rag_indexed=rag_indexed,
+    )
+
+
+# -------------------- Supporting Detail, Dispute & Webhook Routes --------------------
 
 @app.get("/api/grievances/{grievance_id}")
-def get_grievance_detail(grievance_id: str, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def get_grievance_detail(
+    grievance_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
     ticket = db.query(GrievanceTicket).filter(GrievanceTicket.grievance_id == grievance_id).first()
     if not ticket:
-        raise HTTPException(status_code=404, detail="Grievance not found")
+        raise HTTPException(status_code=404, detail="Grievance not found.")
+    if user.get("role") != "OFFICER" and not _ticket_belongs_to_citizen(ticket, user):
+        raise HTTPException(status_code=403, detail="Forbidden: You can only view your own grievances.")
+
     logs = db.query(AuditLog).filter(AuditLog.grievance_id == grievance_id).order_by(AuditLog.id.asc()).all()
-    webhooks = db.query(WebhookLog).filter(WebhookLog.grievance_id == grievance_id).all() if user.get("role") == "OFFICER" else []
-    cluster_mates = db.query(GrievanceTicket).filter(GrievanceTicket.incident_cluster_id == ticket.incident_cluster_id).all()
+    webhooks = (
+        db.query(WebhookLog).filter(WebhookLog.grievance_id == grievance_id).all()
+        if user.get("role") == "OFFICER"
+        else []
+    )
+    cluster_mates = (
+        db.query(GrievanceTicket)
+        .filter(GrievanceTicket.incident_cluster_id == ticket.incident_cluster_id)
+        .all()
+    )
     return {
         "ticket": ticket,
         "audit_logs": logs,
         "webhooks": webhooks,
         "cluster_count": len(cluster_mates),
-        "cluster_tickets": [t.grievance_id for t in cluster_mates]
+        "cluster_tickets": [t.grievance_id for t in cluster_mates],
     }
 
+
 @app.post("/api/grievances/{grievance_id}/dispute")
-def dispute_resolution(grievance_id: str, req: DisputeRequest, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+def dispute_resolution(
+    grievance_id: str,
+    req: DisputeRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
     ticket = db.query(GrievanceTicket).filter(GrievanceTicket.grievance_id == grievance_id).first()
     if not ticket:
-        raise HTTPException(status_code=404, detail="Grievance not found")
+        raise HTTPException(status_code=404, detail="Grievance not found.")
+    if user.get("role") != "OFFICER" and not _ticket_belongs_to_citizen(ticket, user):
+        raise HTTPException(status_code=403, detail="Forbidden: You can only dispute your own grievances.")
+
     ticket.status = "HUMAN_REVIEW"
     ticket.policy_gate_reason = f"CITIZEN DISPUTE REOPENED: {req.reason} (Escalated to human officer)"
     ticket.updated_at = datetime.now(timezone.utc)
     db.commit()
 
     log_ai_action(
-        db, grievance_id, "CITIZEN_DISPUTE_REOPEN", 1.0,
-        f"Citizen disputed resolution: '{req.reason}'. Ticket automatically reopened and locked for HUMAN_REVIEW.",
-        actor="CITIZEN_PORTAL"
+        db,
+        grievance_id,
+        "CITIZEN_DISPUTE_REOPEN",
+        1.0,
+        f"Citizen disputed resolution: '{req.reason}'. Ticket automatically reopened for HUMAN_REVIEW.",
+        actor="CITIZEN_PORTAL",
     )
-    db.refresh(ticket)
-    return {"message": "Grievance reopened and routed to human officer.", "ticket": ticket}
 
-@app.post("/api/grievances/{grievance_id}/resolve-human")
-def human_resolve_ticket(
-    grievance_id: str,
-    resolution_note: str = Form("Verified and resolved by department officer."),
-    db: Session = Depends(get_db),
-    officer: dict = Depends(require_officer)
-):
-    ticket = db.query(GrievanceTicket).filter(GrievanceTicket.grievance_id == grievance_id).first()
-    if not ticket:
-        raise HTTPException(status_code=404, detail="Grievance not found")
-    ticket.status = "CLOSED"
-    ticket.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    log_ai_action(db, grievance_id, "HUMAN_OFFICER_RESOLUTION", 1.0, f"[{officer['name']}] {resolution_note}", actor="HUMAN_OFFICER")
+    background_tasks.add_task(
+        dispatch_webhook,
+        grievance_id=grievance_id,
+        event_type="TICKET_DISPUTED",
+        target_url=os.getenv("DEFAULT_MOCK_WEBHOOK_URL", "http://127.0.0.1:8000/api/webhooks/mock-receiver"),
+        channel="WEBHOOK",
+        payload={
+            "event": "TICKET_DISPUTED",
+            "grievance_id": grievance_id,
+            "reason": req.reason,
+            "status": "HUMAN_REVIEW",
+        },
+        send_http=True,
+    )
+    return {"message": "Grievance reopened and routed to human officer.", "ticket": _to_citizen_item(ticket)}
 
-    # Feed the resolved case back into the RAG store so future similar complaints see it.
-    index_resolved_ticket(ticket, resolution_note)
-
-    db.refresh(ticket)
-    return {"message": "Ticket closed by human officer.", "ticket": ticket}
 
 @app.get("/api/webhooks/logs")
 def get_webhook_logs(db: Session = Depends(get_db), officer: dict = Depends(require_officer)):
     return db.query(WebhookLog).order_by(WebhookLog.id.desc()).limit(50).all()
 
+
+@app.post("/api/webhooks/mock-receiver")
 @app.post("/api/mock-webhook-receiver")
-def mock_webhook_receiver(payload: dict):
-    return {"received": True, "payload": payload}
+async def mock_webhook_receiver(request: Request):
+    payload = await request.json()
+    return {
+        "received": True,
+        "event": request.headers.get("X-Webhook-Event"),
+        "signature_present": bool(request.headers.get("X-Webhook-Signature")),
+        "payload": payload,
+    }
