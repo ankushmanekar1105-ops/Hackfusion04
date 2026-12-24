@@ -1,13 +1,33 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+.neon
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local Databases & Vector Stores
+*.db
+*.sqlite
+*.sqlite3
+chroma_db/
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
 # Dependencies
 node_modules/
 .pnp
 .pnp.js
-
-# Environment
-.env
-.env.local
-.env.*.local
-!.env.example
 
 # Build
 dist/
@@ -41,4 +61,4 @@ coverage/
 # Misc
 *.tgz
 .cache/
-.parcel-cache/   
+.parcel-cache/
